@@ -94,6 +94,8 @@ public sealed class BattleSim
         /// <summary>Fighting, shooting, riding a charge or running in the last step (the camera frames these).</summary>
         public bool Busy => busy;
         internal Vector2 stepStart;
+        /// <summary>Standing in reach of its foe and fighting this step: crowds don't shove it about.</summary>
+        internal bool planted;
         /// <summary>Its side has routed: it runs for its own edge of the field and no longer fights.</summary>
         public bool fleeing;
 
@@ -201,8 +203,10 @@ public sealed class BattleSim
         public float routShare;
         [Tooltip("Sides that started with fewer units than this fight to the last.")]
         public int routMinimum;
-        [Tooltip("Seconds of running before the battle is called.")]
+        [Tooltip("Seconds of running before the battle can be called, even if every runner is already off the field or down.")]
         public float routEndDelay;
+        [Tooltip("The longest the battle goes on after a side breaks: by then its runners still on the field are let go.")]
+        public float routChaseTime;
 
         [Header("Cavalry")]
         [Tooltip("Cavalry ride out once the lines meet, an enemy comes this close, or after Cavalry Wait seconds.")]
@@ -247,7 +251,7 @@ public sealed class BattleSim
             fileSpacing = 1.6f, rankSpacing = 1.6f, maxFrontage = 26, frontageScale = 2f, minFrontage = 6, rangedGap = 2.5f, wingGap = 3f,
             marchSpeed = 0.9f, maxSlotLag = 1.2f, engageDistance = 3f, generalMeleeAfter = 3f,
             attackersPerSoldier = 4, attackersPerRider = 6, crowdPenalty = 6f, targetStickiness = 0.8f, seekDistance = 14f,
-            routShare = 0.2f, routMinimum = 12, routEndDelay = 3f,
+            routShare = 0.2f, routMinimum = 12, routEndDelay = 1.5f, routChaseTime = 15f,
             cavalryEngageDistance = 6f, cavalryWait = 9f, flankMargin = 3f, flankDepth = 4f,
             cavalryMeleeTime = 2.5f, wheelDistance = 9f,
             chargeKnockback = 1.6f, chargeStagger = 0.7f, chargeSplashRadius = 1.6f, braceStagger = 0.8f,
@@ -460,6 +464,7 @@ public sealed class BattleSim
             if (!unit.Alive)
                 continue;
             unit.busy = false;
+            unit.planted = false;
             unit.stepStart = unit.position;
             unit.cooldown -= Step;
             if (Time < unit.stunnedUntil)
@@ -846,6 +851,7 @@ public sealed class BattleSim
             if (line || lineAlive[unit.side] == 0)
                 formation.engagedNow = true;
             unit.busy = true;
+            unit.planted = !shooting;
             Face(unit, target.position - unit.position);
             Attack(unit, target, shooting);
             return;
@@ -1196,9 +1202,20 @@ public sealed class BattleSim
                 float distance = Mathf.Sqrt(squared);
                 // two units on exactly the same spot get pushed apart along a fixed direction
                 Vector2 push = distance > 0.0001f ? offset / distance : new Vector2(0.7071f, 0.7071f);
-                float half = (minimum - distance) * 0.5f;
-                a.position -= push * half;
-                b.position += push * half;
+                // a man standing and fighting holds his ground: whoever crowds into him (friend pressing from behind
+                // or foe pressing in) takes the whole shove, so a bigger army can't walk a fighting line backwards.
+                // Otherwise friends share it, and between enemies it goes to whoever moved in this step
+                float shareA = 0.5f;
+                if (a.planted != b.planted)
+                    shareA = a.planted ? 0f : 1f;
+                else if (a.side != b.side)
+                {
+                    float movedA = (a.position - a.stepStart).magnitude, movedB = (b.position - b.stepStart).magnitude;
+                    shareA = (movedA + 0.001f) / (movedA + movedB + 0.002f);
+                }
+                float overlap = minimum - distance;
+                a.position -= push * overlap * shareA;
+                b.position += push * overlap * (1f - shareA);
             }
             a.position = ClampToField(a.position);
         }
@@ -1235,7 +1252,26 @@ public sealed class BattleSim
         events.Add(new Event { kind = EventKind.End, position = lastDeath });
     }
 
-    bool Routed(int side) => formations[side].routTime >= 0f && Time - formations[side].routTime >= settings.routEndDelay;
+    /// <summary>
+    /// A side that broke is beaten once every runner is cut down or has reached the field's edge (or the chase has
+    /// gone on <see cref="Settings.routChaseTime"/>): calling it sooner ended battles with men still fighting on screen.
+    /// </summary>
+    bool Routed(int side)
+    {
+        var formation = formations[side];
+        if (formation.routTime < 0f)
+            return false;
+        float running = Time - formation.routTime;
+        if (running < settings.routEndDelay)
+            return false;
+        if (running >= settings.routChaseTime)
+            return true;
+        var away = -formation.forward * 0.6f;
+        foreach (var unit in units)
+            if (unit.side == side && unit.Alive && ClampToField(unit.position + away) == unit.position + away)
+                return false;
+        return true;
+    }
 
     /// <summary>What every unit a side started with was worth (a soldier is a share of his squad's cost).</summary>
     public int ValueStarted(int side)

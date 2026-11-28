@@ -6808,7 +6808,8 @@ MonoBehaviour:
     seekDistance: 14
     routShare: 0.2
     routMinimum: 12
-    routEndDelay: 3
+    routEndDelay: 1.5
+    routChaseTime: 15
     cavalryEngageDistance: 6
     cavalryWait: 9
     flankMargin: 3

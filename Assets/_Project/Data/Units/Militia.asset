@@ -13,13 +13,14 @@ MonoBehaviour:
   m_Name: Militia
   m_EditorClassIdentifier: Assembly-CSharp::UnitType
   cost: 10
+  squadSize: 5
   description: An everyday soldier. No real strengths, but has power in numbers.
   icon: {fileID: 2800000, guid: 975cd361ca8a0944ca2321f7e0cba08e, type: 3}
   role: 0
   rank: 1
   bracesCharge: 0
   health: 40
-  speed: 4.8
+  speed: 6
   radius: 0.4
   meleeDamage: 3
   meleeInterval: 1

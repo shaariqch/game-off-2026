@@ -13,13 +13,14 @@ MonoBehaviour:
   m_Name: Archers
   m_EditorClassIdentifier: Assembly-CSharp::UnitType
   cost: 20
+  squadSize: 5
   description: A ranged unit. Strong at a distance, but weak up close.
   icon: {fileID: 2800000, guid: 2f87c18fb9759264c838ac3a80bd0440, type: 3}
   role: 1
   rank: 0
   bracesCharge: 0
   health: 30
-  speed: 4.4
+  speed: 5.5
   radius: 0.4
   meleeDamage: 1.5
   meleeInterval: 1

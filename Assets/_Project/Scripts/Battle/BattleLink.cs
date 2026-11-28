@@ -21,6 +21,8 @@ public class BattleLink : MonoBehaviour
     [SerializeField] TradeRun run;
     [Tooltip("The battle scene, by name (in Build Settings).")]
     [SerializeField] string battleScene = "Battle";
+    [Tooltip("On: the enemy army holds its ground until the player's comes close. Off: both armies march to meet.")]
+    [SerializeField] bool enemyHolds;
     [Tooltip("Off: the bandits come on at the player's army instead of holding their ground.")]
     [SerializeField] bool banditsHold;
     [Tooltip("Real seconds between the battle ending and the fade back to the map, so the last blow can land.")]
@@ -64,7 +66,7 @@ public class BattleLink : MonoBehaviour
     void OnBattleReached()
     {
         if (!busy)
-            StartCoroutine(Fight(run.Army(), run.EnemyArmy(), true, false, run.Battle));
+            StartCoroutine(Fight(run.Army(), run.EnemyArmy(), enemyHolds, false, run.Battle));
     }
 
     void OnRaidReached(TradeRun.Raid raidAt)
