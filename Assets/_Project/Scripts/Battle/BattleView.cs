@@ -156,7 +156,7 @@ public class BattleView : MonoBehaviour
     [SerializeField] Vector2 hitSpreadSideways = new Vector2(2.5f, 7f);
     [Tooltip("How far each hit's number flies up (or a little down).")]
     [SerializeField] Vector2 hitSpreadUp = new Vector2(-1.5f, 3f);
-    [Tooltip("Keep the hit preset's own colours instead of Hit Number Colour.")]
+    [Tooltip("Keep the presets' own colours instead of Hit Number Colour and Heavy Number Colour (then heavy numbers stand out by size only).")]
     [SerializeField] bool keepPresetColours;
 
     [Header("Camera jolts")]
@@ -438,7 +438,7 @@ public class BattleView : MonoBehaviour
         // every number rebuilds its mesh this often; the preset's 0.0125 s cost about 7 ms a frame for 35 numbers
         template.updateDelay = numberUpdateDelay;
         // the preset's own colour gradient would override the colours set per number
-        if (heavy || !keepPresetColours)
+        if (!keepPresetColours)
             foreach (var text in template.GetComponentsInChildren<TMPro.TMP_Text>(true))
                 text.enableVertexGradient = false;
         // numbers casting shadows added a shadow pass draw for every one of them
@@ -471,9 +471,12 @@ public class BattleView : MonoBehaviour
             hitNumberTimes.Enqueue(now);
         }
         var number = template.Spawn(figure.root.position + Vector3.up * numberHeight, Mathf.Max(1, Mathf.RoundToInt(damage)));
+        // with the preset's own colours, a charge or blow from behind stands out by its size alone
+        if (keepPresetColours)
+            return;
         if (heavy)
             number.SetColor(heavyNumberColour);
-        else if (!keepPresetColours)
+        else
             number.SetColor(new Color(hitNumberColour.r, hitNumberColour.g, hitNumberColour.b, hitNumberAlpha));
     }
 

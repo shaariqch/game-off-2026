@@ -6865,25 +6865,33 @@ MonoBehaviour:
   hitColour: {r: 0.45, g: 0.06, b: 0.05, a: 1}
   sparkColour: {r: 1, g: 0.85, b: 0.55, a: 1}
   cavalryDust: 14
-  hitNumber: {fileID: 8903201632549209479, guid: ff6ccbdf0473c9345969fa347ed9d6f6, type: 3}
+  hitNumber: {fileID: 3465973723300262403, guid: 4f5cca0e9aaf8a2409f7b8aa491474aa, type: 3}
   everyHitNumber: 1
-  heavyNumber: {fileID: 8903201632549209479, guid: ff6ccbdf0473c9345969fa347ed9d6f6, type: 3}
+  heavyNumber: {fileID: 3465973723300262403, guid: 4f5cca0e9aaf8a2409f7b8aa491474aa, type: 3}
   numberHeight: 2.2
   numberBaseDistance: 15
   numberScale: 0.7
-  heavyNumberScale: 1.5
+  heavyNumberScale: 1
   hitNumberColour: {r: 1, g: 0.95, b: 0.86, a: 1}
   heavyNumberColour: {r: 1, g: 0.72, b: 0.2, a: 1}
-  numberLifetime: 1
+  numberLifetime: 0.8
   maxNumbers: 16
   numberUpdateDelay: 0.03
-  numberMerging: 1
+  numberMerging: 0
   mergeRadius: 4
   mergeTime: 0.25
   mergeBump: 1.35
   mergeLinger: 0.6
   numberGrowth: 1.6
   numberGrowUntil: 60
+  hitNumberSize: 0.75
+  hitNumberAlpha: 0.85
+  maxHitNumbers: 10
+  hitNumberLifetime: 0.5
+  hitNumberMerging: 0
+  hitSpreadSideways: {x: 2.5, y: 7}
+  hitSpreadUp: {x: -1.5, y: 3}
+  keepPresetColours: 1
   contactJolt: 0.3
   chargeJolt: 0.18
   endJolt: 0.35
