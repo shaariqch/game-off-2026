@@ -110,7 +110,7 @@ public class BattleView : MonoBehaviour
     [Header("Damage numbers (Damage Numbers Pro)")]
     [Tooltip("A 3D preset popped over a unit for every melee hit and arrow. The view spawns from its own hidden copy, set up with the values below, so the preset itself is never changed.")]
     [SerializeField] DamageNumber hitNumber;
-    [Tooltip("Show a number for every hit and arrow (blows from behind in gold), not only for cavalry charges. Off since battles grew to a hundred a side: the totals covered the clash.")]
+    [Tooltip("Show a small number for every hit and arrow (see Every-hit numbers), not only big gold ones for charges and blows from behind.")]
     [SerializeField] bool everyHitNumber;
     [Tooltip("The preset for charges and hits from behind.")]
     [SerializeField] DamageNumber heavyNumber;
@@ -140,6 +140,24 @@ public class BattleView : MonoBehaviour
     [Tooltip("A total grows from its normal size to this many times it as it climbs to Number Grow Until.")]
     [SerializeField, Min(1f)] float numberGrowth = 1.6f;
     [SerializeField, Min(2f)] float numberGrowUntil = 60f;
+
+    [Header("Every-hit numbers")]
+    [Tooltip("Times Number Scale: every hit's number is drawn small, under the big gold ones for charges and blows from behind.")]
+    [SerializeField, Min(0.01f)] float hitNumberSize = 0.75f;
+    [Tooltip("How see-through every hit's number is (1 solid).")]
+    [SerializeField, Range(0f, 1f)] float hitNumberAlpha = 0.85f;
+    [Tooltip("Most every-hit numbers on screen at once: the oldest go early past this.")]
+    [SerializeField, Min(1)] int maxHitNumbers = 10;
+    [Tooltip("Seconds an every-hit number is up, fades included.")]
+    [SerializeField, Min(0.1f)] float hitNumberLifetime = 0.5f;
+    [Tooltip("Off: each hit has its own number (merging piled them into totals of 400 at a hundred a side).")]
+    [SerializeField] bool hitNumberMerging;
+    [Tooltip("How far each hit's number flies sideways, either way at random (metres, across the screen), so they fan out round the fight instead of stacking in a column.")]
+    [SerializeField] Vector2 hitSpreadSideways = new Vector2(2.5f, 7f);
+    [Tooltip("How far each hit's number flies up (or a little down).")]
+    [SerializeField] Vector2 hitSpreadUp = new Vector2(-1.5f, 3f);
+    [Tooltip("Keep the hit preset's own colours instead of Hit Number Colour.")]
+    [SerializeField] bool keepPresetColours;
 
     [Header("Camera jolts")]
     [Tooltip("The camera is knocked along the blow (Cinemachine impulse, a recoil shape) for three things only: the lines meeting, a cavalry charge landing on screen, and the final kill. Metres for each.")]
@@ -339,12 +357,26 @@ public class BattleView : MonoBehaviour
         var templates = new GameObject("Damage Number Templates");
         templates.SetActive(false);
         templates.transform.SetParent(transform, false);
-        hitTemplate = MakeNumberTemplate(hitNumber, templates.transform, numberScale, "battle hits ");
-        heavyTemplate = MakeNumberTemplate(heavyNumber != null ? heavyNumber : hitNumber, templates.transform, numberScale * heavyNumberScale, "battle heavy hits ");
+        numberTemplates = templates.transform;
+        BuildNumberTemplates();
+    }
+
+    Transform numberTemplates;
+    readonly Queue<float> hitNumberTimes = new Queue<float>();
+
+    /// <summary>Makes the hidden copies numbers spawn from, from the presets and settings (again after changing them).</summary>
+    void BuildNumberTemplates()
+    {
+        if (numberTemplates == null)
+            return;
+        for (int i = numberTemplates.childCount - 1; i >= 0; i--)
+            Destroy(numberTemplates.GetChild(i).gameObject);
+        hitTemplate = MakeNumberTemplate(hitNumber, numberTemplates, numberScale * hitNumberSize, "battle hits ", false);
+        heavyTemplate = MakeNumberTemplate(heavyNumber != null ? heavyNumber : hitNumber, numberTemplates, numberScale * heavyNumberScale, "battle heavy hits ", true);
     }
 
     /// <param name="group">Numbers only merge with numbers of the same group on the same unit.</param>
-    DamageNumber MakeNumberTemplate(DamageNumber preset, Transform parent, float scale, string group)
+    DamageNumber MakeNumberTemplate(DamageNumber preset, Transform parent, float scale, string group, bool heavy)
     {
         if (preset == null)
             return null;
@@ -359,20 +391,36 @@ public class BattleView : MonoBehaviour
         template.distanceScalingSettings.farDistance = 1000f;
         template.distanceScalingSettings.closeScale = 1f;
         template.distanceScalingSettings.farScale = 1f;
-        if (numberLifetime > 0f)
+        if (!heavy)
+        {
+            // short, and flung out round the fight: the lifetime is counted before the fade out
+            template.durationFadeIn = Mathf.Min(template.durationFadeIn, 0.08f);
+            template.durationFadeOut = Mathf.Min(template.durationFadeOut, 0.2f);
+            template.lifetime = Mathf.Max(0.05f, hitNumberLifetime - template.durationFadeOut);
+            template.enableLerp = true;
+            template.lerpSettings.minX = hitSpreadSideways.x;
+            template.lerpSettings.maxX = hitSpreadSideways.y;
+            template.lerpSettings.randomFlip = true;
+            template.lerpSettings.minY = hitSpreadUp.x;
+            template.lerpSettings.maxY = hitSpreadUp.y;
+            template.lerpSettings.speed = Mathf.Max(template.lerpSettings.speed, 8f);
+        }
+        else if (numberLifetime > 0f)
             template.lifetime = numberLifetime;
+        int most = heavy ? maxNumbers : maxHitNumbers;
+        bool merging = heavy ? numberMerging : hitNumberMerging;
         // slow motion slows them too
         template.unscaledTime = false;
         template.enablePooling = true;
-        template.poolSize = maxNumbers;
+        template.poolSize = most;
         // the oldest fade out early when a big melee would put more than this on screen
         template.limitActiveInstances = true;
-        template.maxActiveInstances = maxNumbers;
+        template.maxActiveInstances = most;
         // damage in an area adds up: a new hit within Merge Radius of a number already up flies into it, and that
         // number adds it, swells and stays up a little longer. The oldest number in reach absorbs. Numbers don't
         // follow their unit, since following would put each unit's numbers in a group of their own.
         template.spamGroup = group;
-        template.enableCombination = numberMerging;
+        template.enableCombination = merging;
         template.combinationSettings.method = DamageNumbersPro.CombinationMethod.ABSORB_NEW;
         template.combinationSettings.maxDistance = mergeRadius;
         template.combinationSettings.spawnDelay = 0.08f;
@@ -382,7 +430,7 @@ public class BattleView : MonoBehaviour
         template.combinationSettings.moveToAbsorber = true;
         template.combinationSettings.teleportToAbsorber = false;
         // and the bigger the total, the bigger it's drawn
-        template.enableScaleByNumber = true;
+        template.enableScaleByNumber = merging;
         template.scaleByNumberSettings.fromNumber = 1f;
         template.scaleByNumberSettings.toNumber = numberGrowUntil;
         template.scaleByNumberSettings.fromScale = 1f;
@@ -390,8 +438,9 @@ public class BattleView : MonoBehaviour
         // every number rebuilds its mesh this often; the preset's 0.0125 s cost about 7 ms a frame for 35 numbers
         template.updateDelay = numberUpdateDelay;
         // the preset's own colour gradient would override the colours set per number
-        foreach (var text in template.GetComponentsInChildren<TMPro.TMP_Text>(true))
-            text.enableVertexGradient = false;
+        if (heavy || !keepPresetColours)
+            foreach (var text in template.GetComponentsInChildren<TMPro.TMP_Text>(true))
+                text.enableVertexGradient = false;
         // numbers casting shadows added a shadow pass draw for every one of them
         foreach (var renderer in template.GetComponentsInChildren<Renderer>(true))
         {
@@ -410,8 +459,22 @@ public class BattleView : MonoBehaviour
         var figure = figures[unit.id];
         if (figure.root == null)
             return;
+        if (!heavy)
+        {
+            // Damage Numbers Pro's own cap only fades the oldest once there are too many, and a big clash lands dozens
+            // of blows at once: a hit only gets a number while fewer than Max Hit Numbers went up in its lifetime
+            float now = Time.time;
+            while (hitNumberTimes.Count > 0 && now - hitNumberTimes.Peek() > hitNumberLifetime)
+                hitNumberTimes.Dequeue();
+            if (hitNumberTimes.Count >= maxHitNumbers)
+                return;
+            hitNumberTimes.Enqueue(now);
+        }
         var number = template.Spawn(figure.root.position + Vector3.up * numberHeight, Mathf.Max(1, Mathf.RoundToInt(damage)));
-        number.SetColor(heavy ? heavyNumberColour : hitNumberColour);
+        if (heavy)
+            number.SetColor(heavyNumberColour);
+        else if (!keepPresetColours)
+            number.SetColor(new Color(hitNumberColour.r, hitNumberColour.g, hitNumberColour.b, hitNumberAlpha));
     }
 
     void Start()
@@ -1053,8 +1116,8 @@ public class BattleView : MonoBehaviour
                     Play(meleeHit);
                     Squash(e.other, e.rear ? 1.6f : 1f);
                     Flinch(e.other, false);
-                    // a blow from behind is gold only when every hit shows; at this scale only charges do
-                    ShowNumber(e.other, e.damage, e.rear && everyHitNumber);
+                    // a blow from behind is big and gold
+                    ShowNumber(e.other, e.damage, e.rear);
                     Emit(hits, at, hitColour, e.rear ? 6 : 3);
                     break;
                 case BattleSim.EventKind.ArrowHit:

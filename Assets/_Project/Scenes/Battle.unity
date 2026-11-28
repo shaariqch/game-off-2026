@@ -6866,7 +6866,7 @@ MonoBehaviour:
   sparkColour: {r: 1, g: 0.85, b: 0.55, a: 1}
   cavalryDust: 14
   hitNumber: {fileID: 8903201632549209479, guid: ff6ccbdf0473c9345969fa347ed9d6f6, type: 3}
-  everyHitNumber: 0
+  everyHitNumber: 1
   heavyNumber: {fileID: 8903201632549209479, guid: ff6ccbdf0473c9345969fa347ed9d6f6, type: 3}
   numberHeight: 2.2
   numberBaseDistance: 15
