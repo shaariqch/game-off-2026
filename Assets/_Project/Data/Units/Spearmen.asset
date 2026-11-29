@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Spearmen
   m_EditorClassIdentifier: Assembly-CSharp::UnitType
   cost: 20
-  squadSize: 5
+  squadSize: 1
   description: A well rounded unit, but stronger against mounted units.
   icon: {fileID: 2800000, guid: 94517ea80f6d10c468448605dd9e7635, type: 3}
   role: 0

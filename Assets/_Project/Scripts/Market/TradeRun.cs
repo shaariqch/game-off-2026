@@ -93,7 +93,7 @@ public class TradeRun : MonoBehaviour
     [Header("Run")]
     [Tooltip("The unit types on the market, in the order the list shows them.")]
     [SerializeField] List<UnitType> units = new List<UnitType>();
-    [SerializeField, Min(0)] int startingCash = 200;
+    [SerializeField, Min(0)] int startingCash = 1000;
     [Tooltip("The design doc's placeholder is five battles; how it feels to play will decide.")]
     [SerializeField, Min(1)] int battlesPerRun = 5;
     [Tooltip("Timeline seconds of trading before each battle; Pace sets how long that takes in real time.")]
@@ -130,15 +130,15 @@ public class TradeRun : MonoBehaviour
     [Tooltip("What bandits can be; each raid is one of them.")]
     [SerializeField] List<UnitType> banditTypes = new List<UnitType>();
     [Tooltip("What a raid's bandits are worth at cost before the first battle, and what each later battle adds. Each raid is a third more or less at random.")]
-    [SerializeField] Vector2 banditWorth = new Vector2(60f, 30f);
+    [SerializeField] Vector2 banditWorth = new Vector2(300f, 150f);
     [Tooltip("Cash for beating a raid, as a share of the bandits' worth at cost.")]
     [SerializeField, Min(0f)] float raidPay = 1.2f;
 
     [Header("Intel")]
     [Tooltip("Cash for the day's first tip, which reveals one random event still to come in this trading phase.")]
-    [SerializeField, Min(0)] int tipPrice = 20;
+    [SerializeField, Min(0)] int tipPrice = 100;
     [Tooltip("Cash for the day's first scouting, which shows how many of one enemy unit type the enemy has.")]
-    [SerializeField, Min(0)] int scoutPrice = 15;
+    [SerializeField, Min(0)] int scoutPrice = 75;
     [Tooltip("Information costs more each time it's bought: each tip multiplies the next tip's price by this, and " +
              "each scouting the next scouting's. Prices go back down at the start of each trading phase.")]
     [SerializeField, Min(1f)] float intelPriceRise = 1.5f;
@@ -150,7 +150,7 @@ public class TradeRun : MonoBehaviour
 
     [Header("Enemy (placeholder: random types sharing a worth)")]
     [Tooltip("What the enemy army is worth at the first battle, and what each later battle adds, in unit cost.")]
-    [SerializeField] Vector2 enemyWorth = new Vector2(240f, 120f);
+    [SerializeField] Vector2 enemyWorth = new Vector2(1200f, 600f);
     [Tooltip("How many unit types the enemy brings, at least and at most.")]
     [SerializeField] Vector2Int enemyTypes = new Vector2Int(2, 3);
     [Tooltip("The most soldiers an enemy army has, however much it's worth: bigger battles run slow in the browser (about 300 figures in all hold 60 fps).")]
@@ -162,7 +162,7 @@ public class TradeRun : MonoBehaviour
     [Tooltip("A press counts one at once; counting carries on only after the key has been held this long, so a tap is one.")]
     [SerializeField, Min(0f)] float tapGrace = 0.25f;
     [Tooltip("Units a second when counting starts, and after Ramp Time.")]
-    [SerializeField] Vector2 countRate = new Vector2(4f, 20f);
+    [SerializeField] Vector2 countRate = new Vector2(4f, 45f);
     [SerializeField, Min(0.1f)] float rampTime = 2.5f;
 
     [Header("Map")]
@@ -261,7 +261,7 @@ public class TradeRun : MonoBehaviour
         switch (KindOf(order.row))
         {
             case RowKind.Unit:
-                // squads: a sale may end in a part-squad that lost men in battle
+                // with squads bigger than one, a sale may end in a part-squad that lost men in battle
                 return order.side == Side.Buy
                     ? Market.Total(order.row, order.count, true)
                     : Market.Total(order.row, SellShares(order.row, order.count), false);
@@ -316,7 +316,7 @@ public class TradeRun : MonoBehaviour
     public bool IsKnown(MarketEvent marketEvent) => marketEvent.known || revealed.Contains(marketEvent);
     public bool WasTipped(MarketEvent marketEvent) => revealed.Contains(marketEvent);
 
-    /// <summary>Soldiers of a unit type held (each buy brings a squad of them).</summary>
+    /// <summary>Soldiers of a unit type held (each buy brings Squad Size of them; one today).</summary>
     public int Held(int unit) => held[unit];
 
     int SquadSize(int unit) => Mathf.Max(1, Unit(unit).squadSize);
@@ -441,7 +441,7 @@ public class TradeRun : MonoBehaviour
             lastPlace = place;
             var type = banditTypes[random.Next(banditTypes.Count)];
             float worth = (banditWorth.x + banditWorth.y * (Battle - 1)) * Mathf.Lerp(0.67f, 1.33f, (float)random.NextDouble());
-            // sized as squads bought from a fresh market, as the player would pay for them
+            // sized as bought from a fresh market, as the player would pay for them
             int bandits = Mathf.Max(2, Mathf.RoundToInt(Market.UnitsFor(type, worth) * type.squadSize));
             var raid = new Raid
             {
@@ -544,7 +544,7 @@ public class TradeRun : MonoBehaviour
             total += shares[i];
         }
         float worth = enemyWorth.x + enemyWorth.y * (Battle - 1);
-        // each type's share is spent as the player would spend it: in squads, the price rising with each, so the
+        // each type's share is spent as the player would spend it, the price rising with each buy, so the
         // enemy is worth what the player would have to pay for it, not its base cost (which made it about 1.7 times
         // stronger than the same money could match)
         var counts = new int[typeCount];
@@ -864,7 +864,7 @@ public class TradeRun : MonoBehaviour
             var (bought, spent) = Market.Buy(unit, order.count, Cash);
             Cash -= spent;
             held[unit] += bought * SquadSize(unit);
-            Debug.Log($"[Trade] bought {bought} squads of {Unit(unit).name} ({bought * SquadSize(unit)} soldiers) for {spent}, cash {Cash}");
+            Debug.Log($"[Trade] bought {bought * SquadSize(unit)} {Unit(unit).name} for {spent}, cash {Cash}");
             Traded?.Invoke(Side.Buy, unit, bought);
         }
         else
@@ -955,7 +955,7 @@ public class TradeRun : MonoBehaviour
         return army;
     }
 
-    /// <summary>What the enemy army is worth at cost (each soldier a share of his squad's cost).</summary>
+    /// <summary>What the enemy army is worth at cost.</summary>
     public int EnemyWorth()
     {
         float worth = 0f;

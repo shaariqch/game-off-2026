@@ -17,7 +17,7 @@ public static class BattleMatchups
     /// <summary>Win rates for every pair of unit types, each army worth <paramref name="money"/>, on flat open ground.</summary>
     /// <param name="seeds">Battles per pairing; each is played with each type on each side.</param>
     /// <param name="defenderHolds">The second army stands its ground, as an army holding terrain does.</param>
-    public static string Run(int money = 240, int seeds = 20, bool defenderHolds = false, BattleSim.Settings? settings = null, Vector2? field = null)
+    public static string Run(int money = 1200, int seeds = 20, bool defenderHolds = false, BattleSim.Settings? settings = null, Vector2? field = null)
     {
         var types = LoadTypes();
         var used = settings ?? BattleSim.Settings.Default;

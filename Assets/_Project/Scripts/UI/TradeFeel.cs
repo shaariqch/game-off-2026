@@ -33,7 +33,10 @@ public class TradeFeel : MonoBehaviour
     [SerializeField] SidePlayers buy = new SidePlayers();
     [SerializeField] SidePlayers sell = new SidePlayers();
     [Tooltip("How much the count tick's pitch rises per unit counted, and the count where it stops rising.")]
-    [SerializeField] Vector2 countPitch = new Vector2(0.012f, 40f);
+    [SerializeField] Vector2 countPitch = new Vector2(0.005f, 100f);
+    [Tooltip("Fewest real seconds between two count ticks: a held key counts up to 45 a second, and a tick and punch on every one blurred into a buzz.")]
+    [SerializeField, Min(0f)] float countGap = 0.045f;
+    float lastCount = -1f;
 
     // the HUD's root element the players were set up against; the document can rebuild its tree (on enable, or
     // when the layout is reloaded), and the players' UI Toolkit feedbacks hold on to the elements they found
@@ -99,6 +102,9 @@ public class TradeFeel : MonoBehaviour
                 Play(players.release);
                 break;
             case TradeRun.KeyMoment.Count:
+                if (Time.unscaledTime - lastCount < countGap)
+                    break;
+                lastCount = Time.unscaledTime;
                 SetPitch(players.count, 1f + Mathf.Min(count, countPitch.y) * countPitch.x);
                 Play(players.count);
                 break;

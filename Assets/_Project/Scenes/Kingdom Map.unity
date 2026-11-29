@@ -5411,6 +5411,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BattleLink
   run: {fileID: 1909177707}
   battleScene: Battle
+  enemyHolds: 0
   banditsHold: 0
   resultHold: 3
   fadeTime: 0.4
@@ -13479,7 +13480,8 @@ MonoBehaviour:
     capped: {fileID: 1982912926}
     cancelled: {fileID: 1828011506}
     traded: {fileID: 982815870}
-  countPitch: {x: 0.012, y: 40}
+  countPitch: {x: 0.005, y: 100}
+  countGap: 0.045
 --- !u!1001 &1087137020
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -19143,14 +19145,14 @@ MonoBehaviour:
   - {fileID: 11400000, guid: f4c9b41a42095c6489a9a6893ce3e964, type: 2}
   - {fileID: 11400000, guid: 5dfe9b2bdcccc4a4aa5be328096a2f35, type: 2}
   - {fileID: 11400000, guid: fed6eb1591a08494baa5f0623125db68, type: 2}
-  startingCash: 200
+  startingCash: 1000
   battlesPerRun: 5
   phaseLength: 75
   pace: 0.4
   seed: 0
   marketSettings:
-    buyImpact: 0.06
-    sellImpact: 0.06
+    buyImpact: 0.012
+    sellImpact: 0.012
     pull: 0.05
     drift: 0.01
     driftTurn: 0.2
@@ -19286,18 +19288,18 @@ MonoBehaviour:
   raidText: '*Bandits* are raiding the farms near {0}.'
   banditTypes:
   - {fileID: 11400000, guid: e446b0765ca2bc04182feb297332617e, type: 2}
-  banditWorth: {x: 60, y: 30}
+  banditWorth: {x: 300, y: 150}
   raidPay: 1.2
-  tipPrice: 20
-  scoutPrice: 15
+  tipPrice: 100
+  scoutPrice: 75
   intelPriceRise: 1.5
   winPay: 0.5
-  enemyWorth: {x: 240, y: 120}
+  enemyWorth: {x: 1200, y: 600}
   enemyTypes: {x: 2, y: 3}
   maxEnemySoldiers: 150
   countdown: 1.5
   tapGrace: 0.25
-  countRate: {x: 4, y: 20}
+  countRate: {x: 4, y: 45}
   rampTime: 2.5
   mapCamera: {fileID: 1826910709}
   mapScrolling: 0

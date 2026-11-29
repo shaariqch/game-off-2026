@@ -477,7 +477,8 @@
 }
 
 .key {
-    width: 300px;
+    /* at least this wide; a key grows rather than cut off a very big count and total */
+    min-width: 300px;
     flex-shrink: 0;
     border-top-left-radius: 4px;
     border-top-right-radius: 4px;
@@ -540,6 +541,18 @@
 
 .key--has-count .key-count {
     display: flex;
+}
+
+/* with one soldier per press, counts and totals run to "-150 · 2400": the count shrinks and the word gives up some
+   room so they fit the key */
+.key--has-count .key-label {
+    margin-left: 4px;
+    margin-right: 8px;
+}
+
+.key--has-count .key-count {
+    font-size: 24px;
+    margin-right: 6px;
 }
 
 .key--closed {

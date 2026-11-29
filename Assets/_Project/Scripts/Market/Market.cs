@@ -18,7 +18,7 @@ public sealed class Market
     [Serializable]
     public struct Settings
     {
-        [Tooltip("How far one unit bought raises its type's price factor (0.06 is 6 % of its cost). High enough that holding a key to buy a lot visibly pumps the price.")]
+        [Tooltip("How far one unit bought raises its type's price factor (0.012 is 1.2 % of its cost). High enough that holding a key to buy a lot visibly pumps the price: 70 militia take it from 10 to 18.")]
         public float buyImpact;
         [Tooltip("How far one unit sold lowers its type's price factor.")]
         public float sellImpact;
@@ -43,8 +43,8 @@ public sealed class Market
 
         public static Settings Default => new Settings
         {
-            buyImpact = 0.06f,
-            sellImpact = 0.06f,
+            buyImpact = 0.012f,
+            sellImpact = 0.012f,
             pull = 0.05f,
             drift = 0.01f,
             driftTurn = 0.2f,
@@ -86,8 +86,16 @@ public sealed class Market
                 shown = Exact;
         }
 
-        /// <summary>Shows the true price now (after a trade, which should always show).</summary>
-        internal void Snap() => shown = Exact;
+        /// <summary>
+        /// Shows the true price now (after a trade, which should always show), but only in the trade's direction
+        /// (1 buying, -1 selling): a unit is a small push, and snapping a price the hysteresis held above the true one
+        /// would show it lower right after a buy.
+        /// </summary>
+        internal void Snap(int direction) => shown = Next(Price, Exact, direction);
+
+        /// <summary>The price shown after a trade unit, from the one before: it only moves the trade's way.</summary>
+        internal static int Next(int before, int exact, int direction) =>
+            direction > 0 ? Mathf.Max(before, exact) : direction < 0 ? Mathf.Min(before, exact) : exact;
         /// <summary>1 rising, -1 falling, 0 level, compared with the trend window ago.</summary>
         public int Trend { get; internal set; }
     }
@@ -202,7 +210,7 @@ public sealed class Market
             spent += listing.Price;
             bought++;
             listing.factor = Mathf.Min(listing.factor + settings.buyImpact, settings.factorRange.y);
-            listing.Snap();
+            listing.Snap(1);
         }
         return (bought, spent);
     }
@@ -219,18 +227,17 @@ public sealed class Market
         var listing = listings[index];
         float factor = listing.factor;
         float total = 0f;
-        bool first = true;
+        // the price each unit goes at, moving only the trade's way, as Buy and Sell snap it
+        int price = listing.Price;
         while (units > 1e-4f)
         {
             float share = Mathf.Min(1f, units);
-            float push = Mathf.Clamp(factor + listing.eventPush, settings.factorRange.x, settings.factorRange.y);
-            int price = first ? listing.Price : Mathf.Max(1, Mathf.RoundToInt(listing.type.cost * push));
             total += price * share;
             factor = buying
                 ? Mathf.Min(factor + settings.buyImpact * share, settings.factorRange.y)
                 : Mathf.Max(factor - settings.sellImpact * share, settings.factorRange.x);
+            price = Listing.Next(price, ExactAt(listing, factor), buying ? 1 : -1);
             units -= share;
-            first = false;
         }
         return Mathf.RoundToInt(total);
     }
@@ -273,7 +280,7 @@ public sealed class Market
             float share = Mathf.Min(1f, units);
             made += listing.Price * share;
             listing.factor = Mathf.Max(listing.factor - settings.sellImpact * share, settings.factorRange.x);
-            listing.Snap();
+            listing.Snap(-1);
             units -= share;
         }
         return Mathf.RoundToInt(made);
@@ -299,18 +306,22 @@ public sealed class Market
         var listing = listings[index];
         float factor = listing.factor;
         int count = 0, spent = 0;
+        // the first unit at the price shown, as Buy charges it, then the price the buying pushes it to
+        int price = listing.Price;
         while (count < 999)
         {
-            float total = Mathf.Clamp(factor + listing.eventPush, settings.factorRange.x, settings.factorRange.y);
-            // the first unit at the price shown, as Buy charges it
-            int price = count == 0 ? listing.Price : Mathf.Max(1, Mathf.RoundToInt(listing.type.cost * total));
             if (spent + price > cash) break;
             spent += price;
             count++;
             factor = Mathf.Min(factor + settings.buyImpact, settings.factorRange.y);
+            price = Listing.Next(price, ExactAt(listing, factor), 1);
         }
         return count;
     }
+
+    /// <summary>The true price of a listing at a price factor (before events), rounded as prices are.</summary>
+    int ExactAt(Listing listing, float factor) =>
+        Mathf.Max(1, Mathf.RoundToInt(listing.type.cost * Mathf.Clamp(factor + listing.eventPush, settings.factorRange.x, settings.factorRange.y)));
 
     float Gaussian()
     {
