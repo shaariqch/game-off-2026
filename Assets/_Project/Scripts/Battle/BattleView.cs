@@ -141,6 +141,20 @@ public class BattleView : MonoBehaviour
     [SerializeField, Min(1f)] float numberGrowth = 1.6f;
     [SerializeField, Min(2f)] float numberGrowUntil = 60f;
 
+    [Header("Hit flash and knock (after Feel's Barbarians demo)")]
+    [Tooltip("Emission added to a struck figure at the height of its flash, for a normal hit (blows from behind, arrows and charges scale it). Baked figures only.")]
+    [SerializeField, Min(0f)] float hitFlash = 0.9f;
+    [Tooltip("How many times brighter a struck figure's tint goes at the height of its flash, on top of the emission (emission alone only lightened its own colours, which hardly showed).")]
+    [SerializeField, Min(0f)] float hitFlashBright = 2.5f;
+    [Tooltip("Seconds a hit's flash takes to fade (game time, so slow motion stretches it).")]
+    [SerializeField, Min(0.01f)] float hitFlashTime = 0.16f;
+    [Tooltip("Metres a struck body is knocked along the blow, for a normal hit.")]
+    [SerializeField, Min(0f)] float hitKnock = 0.16f;
+    [Tooltip("Seconds a knock takes, out and back.")]
+    [SerializeField, Min(0.01f)] float hitKnockTime = 0.3f;
+    [Tooltip("How hard each kind of blow flashes and knocks, against a normal hit's 1: from behind, an arrow, a charge, a charge braced against.")]
+    [SerializeField] Vector4 hitStrengths = new Vector4(1.4f, 0.5f, 2f, 1.2f);
+
     [Header("Every-hit numbers")]
     [Tooltip("Times Number Scale: every hit's number is drawn small, under the big gold ones for charges and blows from behind.")]
     [SerializeField, Min(0.01f)] float hitNumberSize = 0.75f;
@@ -215,6 +229,14 @@ public class BattleView : MonoBehaviour
         /// <summary>The body. Lunges, squashes and falling over happen here, so they don't shake the camera.</summary>
         public Transform visual;
         public MMSpringScale spring;
+        /// <summary>The figure's own baked materials (body, and mount), whose emission flashes when it's hit, and their resting emission.</summary>
+        public readonly List<Material> flashMaterials = new List<Material>();
+        public readonly List<float> flashRest = new List<float>();
+        public readonly List<Color> flashTint = new List<Color>();
+        public float flash;
+        /// <summary>The last knock: its direction in the figure root's space, strength and sim time.</summary>
+        public Vector3 knockDirection;
+        public float knockStrength, knockTime = -1f;
         /// <summary>Plays the figure's clips, or null for a unit type without animation.</summary>
         public IFigureAnimation animation;
         /// <summary>Smoothed ground speed, which picks idle, walk or run.</summary>
@@ -693,6 +715,7 @@ public class BattleView : MonoBehaviour
             // skinned on the GPU: one mesh with the props merged in, and this figure's own copy of the material
             var type = unit.type;
             var body = BakedBody(bakedBody, outfit != null ? outfit : outfitSource, visual, type.visualScale, type.name);
+            AddFlash(figure, body.material);
             figure.animation = new BakedFigureAnimation(bakedBody, body.material, type.idleClip, type.walkClip, type.runClip,
                 type.walkClipSpeed, type.runClipSpeed, Random.value, upperBodyMask != null);
             if (type.mount != null && type.mount.prefab != null)
@@ -757,6 +780,7 @@ public class BattleView : MonoBehaviour
         {
             // skinned on the GPU; the seat is an empty that follows the baked seat bone
             var horse = BakedBody(mount.baked, mount.coat, figure.visual, mount.scale, mount.name);
+            AddFlash(figure, horse.material);
             figure.bakedMount = horse.filter;
             figure.bakedMountDead = mount.baked.deadMesh;
             var seat = new GameObject("Seat").transform;
@@ -976,6 +1000,8 @@ public class BattleView : MonoBehaviour
                 }
                 figure.animation?.Update(Time.deltaTime, 0f);
                 figure.mountAnimation?.Update(Time.deltaTime, 0f);
+                // the killing blow's flash fades as the body falls
+                ShowFlash(figure);
                 float dead = sim.Time - unit.diedTime;
                 SetCameraWeight(figure.root, figure.cameraWeight * (1f - dead / cameraForgetTime));
                 if (dead > Mathf.Max(fallTime + corpseTime, cameraForgetTime))
@@ -1062,7 +1088,8 @@ public class BattleView : MonoBehaviour
                 if (since < 1f)
                     lunge = Mathf.Sin(since * Mathf.PI) * lungeDistance;
             }
-            figure.visual.localPosition = new Vector3(0f, 0f, lunge);
+            figure.visual.localPosition = new Vector3(0f, 0f, lunge) + KnockOffset(figure);
+            ShowFlash(figure);
         }
     }
 
@@ -1101,6 +1128,7 @@ public class BattleView : MonoBehaviour
                         figures[e.unit.id].mountAnimation.Play(e.unit.type.mount.chargeClip, 0.06f);
                     Squash(e.other, 3f);
                     Flinch(e.other, true);
+                    Strike(e.other, e.unit, hitStrengths.z);
                     ShowNumber(e.other, e.damage, true);
                     Emit(dust, World(e.position, 0.2f), dustColour, 14);
                     Emit(hits, at, hitColour, 8);
@@ -1112,6 +1140,7 @@ public class BattleView : MonoBehaviour
                 case BattleSim.EventKind.BracedCharge:
                     Play(meleeHit);
                     Squash(e.unit, 2f);
+                    Strike(e.unit, e.other, hitStrengths.w);
                     ShowNumber(e.other, e.damage, false);
                     Emit(hits, at, sparkColour, 10);
                     break;
@@ -1119,6 +1148,7 @@ public class BattleView : MonoBehaviour
                     Play(meleeHit);
                     Squash(e.other, e.rear ? 1.6f : 1f);
                     Flinch(e.other, false);
+                    Strike(e.other, e.unit, e.rear ? hitStrengths.x : 1f);
                     // a blow from behind is big and gold
                     ShowNumber(e.other, e.damage, e.rear);
                     Emit(hits, at, hitColour, e.rear ? 6 : 3);
@@ -1127,6 +1157,7 @@ public class BattleView : MonoBehaviour
                     Play(arrowHit);
                     Squash(e.other, 0.6f);
                     Flinch(e.other, false);
+                    Strike(e.other, e.unit, hitStrengths.y);
                     ShowNumber(e.other, e.damage, false);
                     Emit(hits, at, hitColour, 2);
                     break;
@@ -1202,6 +1233,75 @@ public class BattleView : MonoBehaviour
         DisposeAnimations();
         if (upperBodyMask != null)
             Destroy(upperBodyMask);
+    }
+
+    static void AddFlash(Figure figure, Material material)
+    {
+        if (material == null || !material.HasFloat(EmissionId))
+            return;
+        figure.flashMaterials.Add(material);
+        figure.flashRest.Add(material.GetFloat(EmissionId));
+        figure.flashTint.Add(material.HasColor(TintId) ? material.GetColor(TintId) : Color.white);
+    }
+
+    static readonly int EmissionId = Shader.PropertyToID("_Emission");
+    static readonly int TintId = Shader.PropertyToID("_BaseColor");
+
+    /// <summary>
+    /// A blow lands on a unit: its body flashes (emission, as Feel's Barbarians demo springs it) and is knocked a
+    /// little along the blow, then eases back. Strength 1 is a normal hit.
+    /// </summary>
+    void Strike(BattleSim.Unit target, BattleSim.Unit from, float strength)
+    {
+        if (target == null || target.id >= figures.Count || from == null)
+            return;
+        var figure = figures[target.id];
+        if (figure.root == null)
+            return;
+        figure.flash = Mathf.Max(figure.flash, strength);
+        var along = target.position - from.position;
+        if (along.sqrMagnitude < 0.0001f || !target.Alive)
+            return;
+        var world = transform.TransformDirection(new Vector3(along.x, 0f, along.y).normalized);
+        figure.knockDirection = figure.root.InverseTransformDirection(world);
+        figure.knockStrength = strength;
+        figure.knockTime = sim.Time;
+    }
+
+    /// <summary>Where the last knock has the body now: snapped out along the blow, then eased back.</summary>
+    Vector3 KnockOffset(Figure figure)
+    {
+        if (figure.knockTime < 0f || hitKnock <= 0f)
+            return Vector3.zero;
+        float t = (sim.Time - figure.knockTime) / hitKnockTime;
+        if (t >= 1f)
+        {
+            figure.knockTime = -1f;
+            return Vector3.zero;
+        }
+        // out in the first fifth, back over the rest with an ease
+        float shape = t < 0.2f ? t / 0.2f : 1f - Mathf.SmoothStep(0f, 1f, (t - 0.2f) / 0.8f);
+        return figure.knockDirection * (hitKnock * figure.knockStrength * shape);
+    }
+
+    /// <summary>Fades a figure's flash and sets its materials' emission to match.</summary>
+    void ShowFlash(Figure figure)
+    {
+        if (figure.flash <= 0f || figure.flashMaterials.Count == 0)
+            return;
+        figure.flash = Mathf.Max(0f, figure.flash - Time.deltaTime / hitFlashTime * Mathf.Max(1f, figure.flash));
+        // squared, so it's a bright pop that drops away quickly rather than a slow fade
+        // a charge (2) or blow from behind stands out, but capped so it doesn't blow the figure out to white
+        float peak = Mathf.Min(figure.flash, 1.3f);
+        float fraction = peak * peak;
+        for (int i = 0; i < figure.flashMaterials.Count; i++)
+        {
+            var material = figure.flashMaterials[i];
+            material.SetFloat(EmissionId, figure.flashRest[i] + hitFlash * fraction);
+            var tint = figure.flashTint[i] * (1f + hitFlashBright * fraction);
+            tint.a = figure.flashTint[i].a;
+            material.SetColor(TintId, tint);
+        }
     }
 
     void Squash(BattleSim.Unit unit, float strength)
