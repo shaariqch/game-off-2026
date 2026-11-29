@@ -154,6 +154,14 @@ public class BattleView : MonoBehaviour
     [SerializeField, Min(0.01f)] float hitKnockTime = 0.3f;
     [Tooltip("How hard each kind of blow flashes and knocks, against a normal hit's 1: from behind, an arrow, a charge, a charge braced against.")]
     [SerializeField] Vector4 hitStrengths = new Vector4(1.4f, 0.5f, 2f, 1.2f);
+    [Tooltip("The player's side (A in battles: BattleLink puts the player's army first). Its soldiers flash and number in the \"taken\" colours, the enemy in the \"dealt\" ones, so the player sees at a glance which way the blows go.")]
+    [SerializeField, Range(0, 1)] int playerSide = 0;
+    [Tooltip("The colour a struck soldier's flash brightens towards: the player's soldiers (damage taken) and the enemy's (damage dealt).")]
+    [SerializeField] Color takenFlash = new Color(1f, 0.22f, 0.16f);
+    [SerializeField] Color dealtFlash = Color.white;
+    [Tooltip("Numbers over the enemy (damage dealt) use the hit preset's font in these face and outline colours; numbers over the player's soldiers keep the preset's own (Blood Spread's red).")]
+    [SerializeField] Color dealtNumberFace = new Color(1f, 0.94f, 0.82f);
+    [SerializeField] Color dealtNumberOutline = new Color(0.22f, 0.12f, 0.06f);
 
     [Header("Every-hit numbers")]
     [Tooltip("Times Number Scale: every hit's number is drawn small, under the big gold ones for charges and blows from behind.")]
@@ -234,6 +242,7 @@ public class BattleView : MonoBehaviour
         public readonly List<float> flashRest = new List<float>();
         public readonly List<Color> flashTint = new List<Color>();
         public float flash;
+        public int side;
         /// <summary>The last knock: its direction in the figure root's space, strength and sim time.</summary>
         public Vector3 knockDirection;
         public float knockStrength, knockTime = -1f;
@@ -270,7 +279,9 @@ public class BattleView : MonoBehaviour
     float stepDebt;
     bool reported;
     ParticleSystem dust, hits;
-    DamageNumber hitTemplate, heavyTemplate;
+    // per side taking the damage: [playerSide] the preset as it is, the other recoloured
+    readonly DamageNumber[] hitTemplates = new DamageNumber[2], heavyTemplates = new DamageNumber[2];
+    readonly List<Material> numberMaterials = new List<Material>();
     CinemachineImpulseSource jolts;
     /// <summary>Spine, head and arms: what an action moves while the figure's legs keep walking or running.</summary>
     AvatarMask upperBodyMask;
@@ -393,8 +404,37 @@ public class BattleView : MonoBehaviour
             return;
         for (int i = numberTemplates.childCount - 1; i >= 0; i--)
             Destroy(numberTemplates.GetChild(i).gameObject);
-        hitTemplate = MakeNumberTemplate(hitNumber, numberTemplates, numberScale * hitNumberSize, "battle hits ", false);
-        heavyTemplate = MakeNumberTemplate(heavyNumber != null ? heavyNumber : hitNumber, numberTemplates, numberScale * heavyNumberScale, "battle heavy hits ", true);
+        foreach (var material in numberMaterials)
+            Destroy(material);
+        numberMaterials.Clear();
+        for (int side = 0; side < 2; side++)
+        {
+            hitTemplates[side] = MakeNumberTemplate(hitNumber, numberTemplates, numberScale * hitNumberSize, "battle hits " + side + " ", false);
+            heavyTemplates[side] = MakeNumberTemplate(heavyNumber != null ? heavyNumber : hitNumber, numberTemplates, numberScale * heavyNumberScale, "battle heavy hits " + side + " ", true);
+            if (side != playerSide && keepPresetColours)
+            {
+                Recolour(hitTemplates[side]);
+                Recolour(heavyTemplates[side]);
+            }
+        }
+    }
+
+    /// <summary>Gives a number template's text a copy of its font material in the "dealt" colours (damage to the enemy).</summary>
+    void Recolour(DamageNumber template)
+    {
+        if (template == null)
+            return;
+        foreach (var text in template.GetComponentsInChildren<TMPro.TMP_Text>(true))
+        {
+            var source = text.fontSharedMaterial;
+            if (source == null)
+                continue;
+            var material = new Material(source) { name = source.name + " (dealt)" };
+            if (material.HasColor("_FaceColor")) material.SetColor("_FaceColor", dealtNumberFace);
+            if (material.HasColor("_OutlineColor")) material.SetColor("_OutlineColor", dealtNumberOutline);
+            numberMaterials.Add(material);
+            text.fontSharedMaterial = material;
+        }
     }
 
     /// <param name="group">Numbers only merge with numbers of the same group on the same unit.</param>
@@ -474,7 +514,7 @@ public class BattleView : MonoBehaviour
 
     void ShowNumber(BattleSim.Unit unit, float damage, bool heavy)
     {
-        var template = heavy ? heavyTemplate : hitTemplate;
+        var template = unit == null ? null : heavy ? heavyTemplates[unit.side & 1] : hitTemplates[unit.side & 1];
         // with armies of a hundred, a number for every blow piled into totals of 400 over the clash
         if (template == null || unit == null || unit.id >= figures.Count || stressNoNumbers || (!heavy && !everyHitNumber))
             return;
@@ -706,7 +746,7 @@ public class BattleView : MonoBehaviour
         root.SetParent(figureRoot, false);
         var visual = new GameObject("Visual").transform;
         visual.SetParent(root, false);
-        var figure = new Figure { root = root, visual = visual, yaw = Mathf.Atan2(unit.facing.x, unit.facing.y) * Mathf.Rad2Deg };
+        var figure = new Figure { root = root, visual = visual, side = unit.side, yaw = Mathf.Atan2(unit.facing.x, unit.facing.y) * Mathf.Rad2Deg };
         var outfit = unit.side == 0 ? outfitA : outfitB;
 
         var bakedBody = bakedFigures && unit.type.Animated ? unit.type.baked : null;
@@ -1233,6 +1273,8 @@ public class BattleView : MonoBehaviour
         DisposeAnimations();
         if (upperBodyMask != null)
             Destroy(upperBodyMask);
+        foreach (var material in numberMaterials)
+            Destroy(material);
     }
 
     static void AddFlash(Figure figure, Material material)
@@ -1298,7 +1340,9 @@ public class BattleView : MonoBehaviour
         {
             var material = figure.flashMaterials[i];
             material.SetFloat(EmissionId, figure.flashRest[i] + hitFlash * fraction);
-            var tint = figure.flashTint[i] * (1f + hitFlashBright * fraction);
+            // brightened towards the side's colour: red for the player's soldiers taking damage, white for the enemy's
+            var towards = figure.side == playerSide ? takenFlash : dealtFlash;
+            var tint = figure.flashTint[i] * (Color.white + towards * (hitFlashBright * fraction));
             tint.a = figure.flashTint[i].a;
             material.SetColor(TintId, tint);
         }
