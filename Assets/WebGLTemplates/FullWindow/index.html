@@ -17,6 +17,12 @@
     <canvas id="unity-canvas" tabindex="-1"></canvas>
     <div id="loading"><div id="loading-fill"></div></div>
     <div id="fps"></div>
+    <script>
+      // ?webgl2 hides WebGPU from the game, so it starts on its WebGL2 fallback (for comparing the two)
+      if (new URLSearchParams(location.search).has("webgl2")) {
+        try { delete Navigator.prototype.gpu; } catch (e) {}
+      }
+    </script>
     <script src="Build/{{{ LOADER_FILENAME }}}"></script>
     <script>
       // Browsers refuse pointer lock now and then (the window isn't focused, or the player pressed Esc a moment ago).
