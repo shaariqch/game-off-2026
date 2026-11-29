@@ -19095,13 +19095,18 @@ MonoBehaviour:
   tipDescription: Reveals an event before it happens.
   enemyDescription: Scouting shows how many they have brought.
   raidIcon: {fileID: 0}
-  raidDescription: '{0} bandits near {1}. Your whole army rides out; a win pays {2}.'
-  noticeBand: {x: 96, y: 650}
+  fightLabel: Fight
+  rowLineWindow: 20
+  rowLineMinSpan: 0.25
+  chartMinSpan: 0.4
+  forecastStep: 0.5
+  noticeBand: {x: 132, y: 650}
   noticeRightLimit: 1108
   noticeColour: {r: 0.498, g: 0.769, b: 0.788, a: 1}
   invasionColour: {r: 0.878, g: 0.396, b: 0.31, a: 1}
   raidColour: {r: 0.89, g: 0.72, b: 0.4, a: 1}
-  noticeFade: {x: 0.5, y: 0.75}
+  noticeLinger: 5
+  noticeFadeOut: 1
   placeColour: {r: 0.79, g: 0.71, b: 0.95, a: 1}
   tradeHold: 0.9
 --- !u!114 &1909177706
@@ -19285,7 +19290,6 @@ MonoBehaviour:
   - Harrowby
   - Highfield
   - Stonewatch
-  raidText: '*Bandits* are raiding the farms near {0}.'
   banditTypes:
   - {fileID: 11400000, guid: e446b0765ca2bc04182feb297332617e, type: 2}
   banditWorth: {x: 300, y: 150}

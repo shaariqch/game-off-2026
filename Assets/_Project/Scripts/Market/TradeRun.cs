@@ -56,7 +56,6 @@ public class TradeRun : MonoBehaviour
     public sealed class Raid
     {
         public string place;
-        public string text;
         /// <summary>Timeline seconds when it shows in the list, and when the bandits are gone if no one has come.</summary>
         public float opens, closes;
         public readonly List<ArmyEntry> bandits = new List<ArmyEntry>();
@@ -125,8 +124,6 @@ public class TradeRun : MonoBehaviour
     [SerializeField, Min(1f)] float raidOpenFor = 14f;
     [Tooltip("Places raids happen at (MapPlace names). Each is fought at the raid site of that name under the battle rig, or at the battle site.")]
     [SerializeField] List<string> raidPlaces = new List<string>();
-    [Tooltip("The notice on the map; {0} is the place.")]
-    [SerializeField] string raidText = "*Bandits* are raiding the farms near {0}.";
     [Tooltip("What bandits can be; each raid is one of them.")]
     [SerializeField] List<UnitType> banditTypes = new List<UnitType>();
     [Tooltip("What a raid's bandits are worth at cost before the first battle, and what each later battle adds. Each raid is a third more or less at random.")]
@@ -236,6 +233,8 @@ public class TradeRun : MonoBehaviour
     public Raid CurrentRaid { get; private set; }
 
     int[] held;
+    // what the soldiers held of each type cost on average (losses and sales don't change it)
+    float[] paid;
     int runSeed;
     readonly List<EnemyGroup> enemy = new List<EnemyGroup>();
     readonly HashSet<MarketEvent> revealed = new HashSet<MarketEvent>();
@@ -319,6 +318,24 @@ public class TradeRun : MonoBehaviour
     /// <summary>Soldiers of a unit type held (each buy brings Squad Size of them; one today).</summary>
     public int Held(int unit) => held[unit];
 
+    /// <summary>What a held soldier of this type cost on average, or 0 with none held.</summary>
+    public float AverageCost(int unit) => held[unit] > 0 ? paid[unit] : 0f;
+
+    readonly List<(MarketEvent, float)> upcoming = new List<(MarketEvent, float)>();
+
+    /// <summary>
+    /// Where a type's price is headed at this phase time, from what the player knows: running events, events on the
+    /// timeline still to come (known or tipped; hidden ones stay hidden), and their own push easing back.
+    /// </summary>
+    public float Forecast(int unit, float phaseTime)
+    {
+        upcoming.Clear();
+        foreach (var marketEvent in phaseEvents)
+            if (!HasHappened(marketEvent) && IsKnown(marketEvent))
+                upcoming.Add((marketEvent, marketEvent.time - PhaseTime));
+        return Market.Forecast(unit, Mathf.Max(0f, phaseTime - PhaseTime), upcoming);
+    }
+
     int SquadSize(int unit) => Mathf.Max(1, Unit(unit).squadSize);
 
     /// <summary>Squads of a type held, counting a part-squad as one: what Sell can take.</summary>
@@ -358,6 +375,7 @@ public class TradeRun : MonoBehaviour
         Market = new Market(units, marketSettings, runSeed);
         Cash = startingCash;
         held = new int[Market.listings.Count];
+        paid = new float[Market.listings.Count];
         Battle = 1;
         StartPhase();
         Debug.Log($"[Trade] new run, seed {runSeed}, cash {Cash}");
@@ -446,7 +464,6 @@ public class TradeRun : MonoBehaviour
             var raid = new Raid
             {
                 place = place,
-                text = string.Format(raidText, place),
                 opens = opens,
                 closes = Mathf.Min(opens + raidOpenFor, start + slot),
                 pay = Mathf.RoundToInt(bandits * type.SoldierValue * raidPay),
@@ -475,7 +492,7 @@ public class TradeRun : MonoBehaviour
             OpenRaid = raids[nextRaid++];
             Play(raidClip != null ? raidClip : invasionClip);
             RaidOpened?.Invoke(OpenRaid);
-            Debug.Log($"[Trade] raid: {OpenRaid.text}");
+            Debug.Log($"[Trade] raid near {OpenRaid.place}: {OpenRaid.BanditCount} bandits, pays {OpenRaid.pay}");
         }
     }
 
@@ -863,7 +880,10 @@ public class TradeRun : MonoBehaviour
         {
             var (bought, spent) = Market.Buy(unit, order.count, Cash);
             Cash -= spent;
-            held[unit] += bought * SquadSize(unit);
+            int newSoldiers = bought * SquadSize(unit);
+            if (held[unit] + newSoldiers > 0)
+                paid[unit] = (paid[unit] * held[unit] + spent) / (held[unit] + newSoldiers);
+            held[unit] += newSoldiers;
             Debug.Log($"[Trade] bought {bought * SquadSize(unit)} {Unit(unit).name} for {spent}, cash {Cash}");
             Traded?.Invoke(Side.Buy, unit, bought);
         }

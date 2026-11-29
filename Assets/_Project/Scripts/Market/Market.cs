@@ -69,6 +69,23 @@ public sealed class Market
 
         /// <summary>The price factor with events, as the price uses it.</summary>
         public float Total => Mathf.Clamp(factor + eventPush, range.x, range.y);
+        /// <summary>The true price before rounding, for drawing it.</summary>
+        public float ExactPrice => type.cost * Total;
+        /// <summary>The true price every <see cref="SampleStep"/> seconds (market time, price), oldest first, kept
+        /// for <see cref="SampleKeep"/> seconds: what the HUD's price lines draw.</summary>
+        public IReadOnlyList<Vector2> Samples => samples;
+        internal readonly List<Vector2> samples = new List<Vector2>();
+
+        internal void Sample(float now)
+        {
+            // a trade adds a sample at once (beside the tick's one at the same moment), so its jump shows sharp
+            samples.Add(new Vector2(now, ExactPrice));
+            int old = 0;
+            while (old < samples.Count - 1 && samples[old].x < now - SampleKeep)
+                old++;
+            if (old > 0)
+                samples.RemoveRange(0, old);
+        }
         /// <summary>Prices at past moments, oldest first, for the trend.</summary>
         internal readonly Queue<(float time, int price)> history = new Queue<(float, int)>();
 
@@ -106,7 +123,13 @@ public sealed class Market
         public float started;
     }
 
+    /// <summary>Seconds between the samples the price lines draw from, and how long they're kept.</summary>
+    public const float SampleStep = 0.25f, SampleKeep = 160f;
+
     public Settings settings;
+    /// <summary>Seconds of market time so far (it only runs while trading).</summary>
+    public float Time => time;
+    float lastSample = float.NegativeInfinity;
     public readonly List<Listing> listings = new List<Listing>();
     readonly List<Running> running = new List<Running>();
     readonly System.Random random;
@@ -197,6 +220,32 @@ public sealed class Market
             int then = listing.history.Peek().price;
             listing.Trend = price > then ? 1 : price < then ? -1 : 0;
         }
+        if (time - lastSample >= SampleStep)
+        {
+            lastSample = time;
+            foreach (var listing in listings)
+                listing.Sample(time);
+        }
+    }
+
+    /// <summary>
+    /// Where a listing's true price is headed <paramref name="ahead"/> seconds from now if only what is known moves
+    /// it: the player's own push easing back, the running events going on, and the given events still to come
+    /// (each with the seconds until it starts). Drift is left out. For the HUD's forecast line.
+    /// </summary>
+    public float Forecast(int index, float ahead, IReadOnlyList<(MarketEvent marketEvent, float startsIn)> upcoming)
+    {
+        var listing = listings[index];
+        float factor = 1f + (listing.factor - 1f) * Mathf.Exp(-settings.pull * ahead);
+        float push = 0f;
+        foreach (var r in running)
+            if (r.definition.affects == listing.type)
+                push += r.definition.strength * EventShape(time + ahead - r.started);
+        if (upcoming != null)
+            foreach (var (marketEvent, startsIn) in upcoming)
+                if (marketEvent.affects == listing.type)
+                    push += marketEvent.strength * EventShape(ahead - startsIn);
+        return listing.type.cost * Mathf.Clamp(factor + push, settings.factorRange.x, settings.factorRange.y);
     }
 
     /// <summary>Buys up to <paramref name="count"/> units one at a time, each at the price it has reached; returns how many and what they cost.</summary>
@@ -204,6 +253,7 @@ public sealed class Market
     {
         var listing = listings[index];
         int bought = 0, spent = 0;
+        listing.Sample(time);
         while (bought < count && listing.Price <= cash - spent)
         {
             // the first unit at the price shown, each after it at the price the buying has pushed it to
@@ -212,6 +262,8 @@ public sealed class Market
             listing.factor = Mathf.Min(listing.factor + settings.buyImpact, settings.factorRange.y);
             listing.Snap(1);
         }
+        if (bought > 0)
+            listing.Sample(time);
         return (bought, spent);
     }
 
@@ -275,6 +327,7 @@ public sealed class Market
     {
         var listing = listings[index];
         float made = 0f;
+        listing.Sample(time);
         while (units > 1e-4f)
         {
             float share = Mathf.Min(1f, units);
@@ -283,6 +336,7 @@ public sealed class Market
             listing.Snap(-1);
             units -= share;
         }
+        listing.Sample(time);
         return Mathf.RoundToInt(made);
     }
 

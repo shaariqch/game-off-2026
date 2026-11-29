@@ -24,8 +24,18 @@ public class TradeHud : MonoBehaviour
     [Tooltip("Shown under an enemy row when it's selected.")]
     [SerializeField] string enemyDescription = "Scouting shows how many they have brought.";
     [SerializeField] Texture2D raidIcon;
-    [Tooltip("Shown under the raid row when it's selected: {0} bandits, {1} the place, {2} the pay.")]
-    [SerializeField] string raidDescription = "{0} bandits near {1}. Your whole army rides out; a win pays {2}.";
+    [Tooltip("The Buy key's word while the raid row is selected: it sends the army, it doesn't buy.")]
+    [SerializeField] string fightLabel = "Fight";
+    [Tooltip("Timeline seconds of price history each row's small line shows.")]
+    [SerializeField, Min(1f)] float rowLineWindow = 20f;
+    [Tooltip("The smallest price range a row's line spans, as a share of the type's cost, so drift alone stays flat.")]
+    [SerializeField, Min(0.01f)] float rowLineMinSpan = 0.25f;
+
+    [Header("Price chart")]
+    [Tooltip("The smallest price range the timeline's chart spans, as a share of the type's cost.")]
+    [SerializeField, Min(0.01f)] float chartMinSpan = 0.4f;
+    [Tooltip("Timeline seconds between the forecast's points.")]
+    [SerializeField, Min(0.1f)] float forecastStep = 0.5f;
 
     [Header("Notices")]
     [Tooltip("Notices above this or below the second (reference pixels from the top) show as a ping on that edge instead.")]
@@ -35,9 +45,11 @@ public class TradeHud : MonoBehaviour
     [SerializeField] Color noticeColour = new Color(0.498f, 0.769f, 0.788f);
     [SerializeField] Color invasionColour = new Color(0.878f, 0.396f, 0.31f);
     [SerializeField] Color raidColour = new Color(0.89f, 0.72f, 0.4f);
-    [Tooltip("A notice fades out as its event's effect wears off: fully shown above the second share of the effect " +
-             "left, gone at the first.")]
-    [SerializeField] Vector2 noticeFade = new Vector2(0.5f, 0.75f);
+    [Tooltip("Real seconds a notice stays on the map after its event has reached its height, so it doesn't take up " +
+             "room for long (the price chart keeps showing the effect).")]
+    [SerializeField, Min(0f)] float noticeLinger = 5f;
+    [Tooltip("Real seconds a notice then takes to fade out.")]
+    [SerializeField, Min(0.01f)] float noticeFadeOut = 1f;
     [Tooltip("Place names in a notice's sentence show in this colour, apart from the event colours.")]
     [SerializeField] Color placeColour = new Color(0.79f, 0.71f, 0.95f);
 
@@ -50,13 +62,13 @@ public class TradeHud : MonoBehaviour
         public TradeRun.RowKind kind;
         public VisualElement root;
         public Label held, price;
-        public HudShape trend;
+        public PriceLine line;
     }
 
     sealed class Key
     {
         public VisualElement root;
-        public Label count;
+        public Label count, label;
         public HudShape arrow;
     }
 
@@ -70,6 +82,8 @@ public class TradeHud : MonoBehaviour
         public HudShape chevron;
         /// <summary>Known from a tip and still to come.</summary>
         public bool pending;
+        /// <summary>Real time its event reached its height, or NaN before.</summary>
+        public float peakedAt = float.NaN;
     }
 
     VisualElement hud, units, unitRows, eventDots, now, trackBehind, timeline, notices;
@@ -87,6 +101,11 @@ public class TradeHud : MonoBehaviour
     // where notices have been placed so far this frame, so later ones move clear of them
     readonly List<Rect> placed = new List<Rect>();
     Key buyKey, sellKey;
+    PriceLine chart;
+    VisualElement chartIcon;
+    // trades this phase, in market time, for the chart's marks
+    readonly List<(float time, int unit, bool buy)> trades = new List<(float, int, bool)>();
+    int tradesForPhase = -1;
     int builtForBattle = -1;
     bool built;
 
@@ -121,6 +140,14 @@ public class TradeHud : MonoBehaviour
         trade = hud.Q("trade");
         tradeFillBuy = hud.Q("trade-fill-buy");
         tradeFillSell = hud.Q("trade-fill-sell");
+        // the selected type's price along the timeline, above the track, and its icon before it
+        chart = new PriceLine { width = 2f };
+        chart.AddToClassList("price-chart");
+        hud.Q("track").Insert(0, chart);
+        chartIcon = new VisualElement();
+        chartIcon.name = "chart-icon";
+        chartIcon.AddToClassList("icon");
+        timeline.Insert(0, chartIcon);
         hud.Q("trade-result").style.opacity = 0f;
 
         BuildRows();
@@ -200,15 +227,18 @@ public class TradeHud : MonoBehaviour
             row.held.AddToClassList("unit-held");
             row.root.Add(row.held);
 
+            // the last stretch of the price, so which way it's going (and how hard) shows at a glance
+            row.line = new PriceLine();
+            row.line.AddToClassList("col-line");
+            row.line.AddToClassList("row-line");
+            row.root.Add(row.line);
+
             var price = new VisualElement();
             price.AddToClassList("col-price");
             row.price = new Label();
             row.price.AddToClassList("number");
             row.price.AddToClassList("unit-price");
             price.Add(row.price);
-            row.trend = new HudShape(HudShape.Kind.TriangleUp);
-            row.trend.AddToClassList("trend");
-            price.Add(row.trend);
             row.root.Add(price);
 
             unitRows.Add(row.root);
@@ -232,6 +262,9 @@ public class TradeHud : MonoBehaviour
         var heldLabel = new Label(held);
         heldLabel.AddToClassList("col-held");
         header.Add(heldLabel);
+        var lineSpace = new VisualElement();
+        lineSpace.AddToClassList("col-line");
+        header.Add(lineSpace);
         var priceLabel = new Label(price);
         priceLabel.AddToClassList("col-price");
         header.Add(priceLabel);
@@ -246,7 +279,7 @@ public class TradeHud : MonoBehaviour
         // named so the TradeFeel players can find them
         count.name = root.name + "-count";
         root.Add(content);
-        return new Key { root = root, count = count, arrow = arrow };
+        return new Key { root = root, count = count, arrow = arrow, label = content.Q<Label>(className: "key-label") };
     }
 
     static (VisualElement content, Label count, HudShape arrow) KeyContent(TradeRun.Side side)
@@ -326,11 +359,10 @@ public class TradeHud : MonoBehaviour
     void ShowNotice(MarketEvent marketEvent, TradeRun.Raid raid, bool pending)
     {
         string placeName = marketEvent != null ? marketEvent.place : raid.place;
-        string message = marketEvent != null ? marketEvent.text : raid.text;
         var place = MapPlace.Find(placeName);
         if (place == null)
         {
-            Debug.LogWarning($"No MapPlace called {placeName} for \"{message}\".", this);
+            Debug.LogWarning($"No MapPlace called {placeName} for a notice.", this);
             return;
         }
         var colour = marketEvent != null ? Colour(marketEvent) : raidColour;
@@ -365,12 +397,42 @@ public class TradeHud : MonoBehaviour
                 notice.panel.Add(unit);
                 var trend = new HudShape(marketEvent.strength >= 0f ? HudShape.Kind.TriangleUp : HudShape.Kind.TriangleDown);
                 trend.AddToClassList("notice-trend");
+                trend.SetColour(colour);
                 notice.panel.Add(trend);
+                // how far it moves the price at its height (a playtester couldn't tell what events did)
+                var size = new Label((marketEvent.strength >= 0f ? "+" : "−") + Mathf.RoundToInt(Mathf.Abs(marketEvent.strength) * 100f) + "%");
+                size.AddToClassList("number");
+                size.AddToClassList("notice-size");
+                size.style.color = colour;
+                notice.panel.Add(size);
             }
+            var text = new Label(Highlight(marketEvent.text, colour, placeName, placeColour));
+            text.AddToClassList("notice-text");
+            notice.panel.Add(text);
         }
-        var text = new Label(Highlight(message, colour, placeName, placeColour));
-        text.AddToClassList("notice-text");
-        notice.panel.Add(text);
+        else
+        {
+            // a raid in icons: who the bandits are and how many, and what beating them pays
+            var bandits = new VisualElement();
+            bandits.AddToClassList("icon");
+            bandits.AddToClassList("notice-unit");
+            bandits.style.backgroundImage = raid.bandits.Count > 0 ? raid.bandits[0].type.icon : null;
+            notice.panel.Add(bandits);
+            var count = new Label(raid.BanditCount.ToString());
+            count.AddToClassList("number");
+            count.AddToClassList("notice-count");
+            notice.panel.Add(count);
+            var cash = new VisualElement();
+            cash.AddToClassList("icon");
+            cash.AddToClassList("notice-unit");
+            cash.style.backgroundImage = cashIcon;
+            notice.panel.Add(cash);
+            var pay = new Label("+" + raid.pay);
+            pay.AddToClassList("number");
+            pay.AddToClassList("notice-count");
+            pay.style.color = raidColour;
+            notice.panel.Add(pay);
+        }
         notice.root.Add(notice.panel);
 
         notice.ping = new VisualElement();
@@ -470,7 +532,7 @@ public class TradeHud : MonoBehaviour
             row.root.EnableInClassList("unit-row--selected", selected);
             // with the map focused the list shrinks to the selected row, so it covers less of the map
             row.root.style.display = mapFocus && !selected ? DisplayStyle.None : DisplayStyle.Flex;
-            int trend = 0;
+            row.line.style.visibility = row.kind == TradeRun.RowKind.Unit ? Visibility.Visible : Visibility.Hidden;
             switch (row.kind)
             {
                 case TradeRun.RowKind.Unit:
@@ -478,7 +540,7 @@ public class TradeHud : MonoBehaviour
                     row.held.text = held.ToString();
                     row.held.EnableInClassList("unit-held--none", held == 0);
                     row.price.text = run.Market[i].Price.ToString();
-                    trend = run.Market[i].Trend;
+                    ShowRowLine(row.line, run.Market[i]);
                     break;
                 case TradeRun.RowKind.Tip:
                     row.held.text = "";
@@ -497,9 +559,6 @@ public class TradeHud : MonoBehaviour
                     row.price.text = group.scouted ? "" : run.ScoutPrice.ToString();
                     break;
             }
-            row.trend.style.visibility = trend == 0 ? Visibility.Hidden : Visibility.Visible;
-            row.trend.Shape = trend < 0 ? HudShape.Kind.TriangleDown : HudShape.Kind.TriangleUp;
-            row.trend.MarkDirtyRepaint();
         }
         foreach (var extra in listExtras)
             extra.style.display = mapFocus ? DisplayStyle.None : DisplayStyle.Flex;
@@ -508,18 +567,124 @@ public class TradeHud : MonoBehaviour
         {
             TradeRun.RowKind.Unit => run.Unit(run.Selected).description,
             TradeRun.RowKind.Tip => tipDescription,
-            TradeRun.RowKind.Raid => run.OpenRaid == null ? ""
-                : string.Format(raidDescription, run.OpenRaid.BanditCount, run.OpenRaid.place, run.OpenRaid.pay),
+            // the row and its notice already say who, how many and the pay
+            TradeRun.RowKind.Raid => "",
             _ => enemyDescription,
         };
-        description.style.display = mapFocus ? DisplayStyle.None : DisplayStyle.Flex;
+        description.style.display = mapFocus || string.IsNullOrEmpty(description.text) ? DisplayStyle.None : DisplayStyle.Flex;
         if (unitRows.IndexOf(description) != unitRows.IndexOf(selectedRow.root) + 1)
             description.PlaceInFront(selectedRow.root);
 
         ShowKey(buyKey, run.buy, run.sell);
         ShowKey(sellKey, run.sell, run.buy);
         ShowTradeBar();
+        ShowChart();
         ShowNotices();
+    }
+
+    /// <summary>A row's small line: the price over the last <see cref="rowLineWindow"/> timeline seconds.</summary>
+    void ShowRowLine(PriceLine line, Market.Listing listing)
+    {
+        line.past.Clear();
+        float now = run.Market.Time, from = now - rowLineWindow;
+        var samples = listing.Samples;
+        float low = listing.ExactPrice, high = low;
+        for (int i = 0; i < samples.Count; i++)
+            if (samples[i].x >= from)
+            {
+                low = Mathf.Min(low, samples[i].y);
+                high = Mathf.Max(high, samples[i].y);
+            }
+        Spread(ref low, ref high, listing.type.cost * rowLineMinSpan);
+        for (int i = 0; i < samples.Count; i++)
+            if (samples[i].x >= from)
+                line.past.Add(new Vector2((samples[i].x - from) / rowLineWindow, Mathf.InverseLerp(low, high, samples[i].y)));
+        line.MarkDirtyRepaint();
+    }
+
+    /// <summary>Widens a price range to at least <paramref name="span"/> about its middle, plus a little room.</summary>
+    static void Spread(ref float low, ref float high, float span)
+    {
+        float middle = (low + high) * 0.5f, half = Mathf.Max(span, high - low) * 0.5f * 1.15f;
+        low = middle - half;
+        high = middle + half;
+    }
+
+    /// <summary>
+    /// The selected type's price along the timeline: where it has been this phase, a dashed line where the known
+    /// events and the player's own push easing back will take it, marks where they bought and sold, and a faint line
+    /// at what they paid on average. Hidden while the selection isn't a unit.
+    /// </summary>
+    void ShowChart()
+    {
+        if (tradesForPhase != run.Phase)
+        {
+            trades.Clear();
+            tradesForPhase = run.Phase;
+        }
+        int unit = run.Selected;
+        bool show = run.KindOf(unit) == TradeRun.RowKind.Unit;
+        chart.style.visibility = show ? Visibility.Visible : Visibility.Hidden;
+        chartIcon.style.visibility = show ? Visibility.Visible : Visibility.Hidden;
+        if (!show)
+            return;
+        var listing = run.Market[unit];
+        chartIcon.style.backgroundImage = listing.type.icon;
+        float length = run.PhaseLength;
+        // market time when this phase began: both clocks run together while trading
+        float origin = run.Market.Time - run.PhaseTime;
+        var samples = listing.Samples;
+        float low = listing.ExactPrice, high = low;
+        for (int i = 0; i < samples.Count; i++)
+            if (samples[i].x >= origin)
+            {
+                low = Mathf.Min(low, samples[i].y);
+                high = Mathf.Max(high, samples[i].y);
+            }
+        chart.ahead.Clear();
+        if (!run.AtBattle)
+            for (float t = run.PhaseTime; ; t += forecastStep)
+            {
+                float at = Mathf.Min(t, length);
+                float price = run.Forecast(unit, at);
+                chart.ahead.Add(new Vector2(at, price));
+                low = Mathf.Min(low, price);
+                high = Mathf.Max(high, price);
+                if (at >= length) break;
+            }
+        float paid = run.AverageCost(unit);
+        if (paid > 0f)
+        {
+            low = Mathf.Min(low, paid);
+            high = Mathf.Max(high, paid);
+        }
+        Spread(ref low, ref high, listing.type.cost * chartMinSpan);
+
+        chart.past.Clear();
+        for (int i = 0; i < samples.Count; i++)
+            if (samples[i].x >= origin)
+                chart.past.Add(new Vector2((samples[i].x - origin) / length, Mathf.InverseLerp(low, high, samples[i].y)));
+        if (chart.past.Count == 0)
+            chart.past.Add(new Vector2(run.PhaseTime / length, Mathf.InverseLerp(low, high, listing.ExactPrice)));
+        for (int i = 0; i < chart.ahead.Count; i++)
+            chart.ahead[i] = new Vector2(chart.ahead[i].x / length, Mathf.InverseLerp(low, high, chart.ahead[i].y));
+        chart.cost = paid > 0f ? Mathf.InverseLerp(low, high, paid) : -1f;
+        chart.marks.Clear();
+        foreach (var (time, tradeUnit, buy) in trades)
+        {
+            if (tradeUnit != unit || time < origin)
+                continue;
+            // on the line: the first sample at the trade is the price just before it
+            float price = listing.ExactPrice;
+            for (int i = 0; i < samples.Count; i++)
+                if (samples[i].x >= time - 1e-4f)
+                {
+                    price = samples[i].y;
+                    break;
+                }
+            chart.marks.Add((new Vector2((time - origin) / length, Mathf.InverseLerp(low, high, price)), buy));
+        }
+        chart.MarkDirtyRepaint();
     }
 
     void ShowKey(Key key, TradeRun.Order order, TradeRun.Order other)
@@ -540,6 +705,8 @@ public class TradeHud : MonoBehaviour
         string count = order.side == TradeRun.Side.Buy ? "+" + soldiers : "−" + soldiers;
         int total = idle ? 0 : run.OrderTotal(order);
         key.count.text = total > 0 ? count + " · " + total : count;
+        if (order.side == TradeRun.Side.Buy && key.label != null)
+            key.label.text = run.KindOf(idle ? run.Selected : order.row) == TradeRun.RowKind.Raid ? fightLabel : "Buy";
         key.arrow.MarkDirtyRepaint();
     }
 
@@ -549,6 +716,8 @@ public class TradeHud : MonoBehaviour
             return;
         tradedSide = side;
         tradedAt = Time.unscaledTime;
+        if (run.KindOf(unit) == TradeRun.RowKind.Unit)
+            trades.Add((run.Market.Time, unit, side == TradeRun.Side.Buy));
     }
 
     /// <summary>
@@ -586,15 +755,20 @@ public class TradeHud : MonoBehaviour
         for (int i = shown.Count - 1; i >= 0; i--)
         {
             var notice = shown[i];
-            // a notice stays up while its event is still to come, fades out as the event's effect wears off and goes
-            // once less than noticeFade.x of it is left (old ones piled up while they barely moved prices); a raid's
-            // stays while the raid is in the list
-            float effectLeft = notice.marketEvent != null && run.HasHappened(notice.marketEvent)
-                ? run.Market.Remaining(notice.marketEvent) : 1f;
+            // a notice stays up while its event is still to come, and goes a few seconds after the event reaches its
+            // height, so old ones don't take up the map (the chart shows the effect from there); a raid's stays while
+            // the raid is in the list
+            float sincePeak = 0f;
+            if (notice.marketEvent != null && run.PhaseTime - notice.marketEvent.time >= run.Market.settings.eventRise)
+            {
+                if (float.IsNaN(notice.peakedAt))
+                    notice.peakedAt = Time.unscaledTime;
+                sincePeak = Time.unscaledTime - notice.peakedAt;
+            }
             bool over = notice.marketEvent != null
-                ? effectLeft <= noticeFade.x
+                ? sincePeak >= noticeLinger + noticeFadeOut
                 : notice.raid != run.OpenRaid;
-            notice.root.style.opacity = Mathf.InverseLerp(noticeFade.x, noticeFade.y, effectLeft);
+            notice.root.style.opacity = 1f - Mathf.InverseLerp(noticeLinger, noticeLinger + noticeFadeOut, sincePeak);
             if (over || notice.place == null)
             {
                 notice.root.RemoveFromHierarchy();
