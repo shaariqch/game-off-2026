@@ -407,141 +407,137 @@ MonoBehaviour:
   sites:
   - name: Millbrook
     centre: {x: 178, y: 520}
-    radius: 46
+    radius: 56
     level: 0.75
     roads:
     - points:
       - {x: 94, y: 526}
       - {x: 127, y: 523}
       - {x: 149, y: 523}
-      - {x: 158, y: 522}
-      - {x: 178, y: 521}
-      - {x: 200, y: 522}
-      - {x: 216, y: 523}
-      - {x: 236, y: 527}
-      - {x: 256, y: 531}
-      width: 4.5
+      - {x: 153.6, y: 523.4}
+      - {x: 177.6, y: 522.2}
+      - {x: 204, y: 523.4}
+      - {x: 223.2, y: 524.6}
+      - {x: 247.20001, y: 529.4}
+      - {x: 256, y: 534.2}
+      width: 7
       paint: 0
     - points:
       - {x: 168, y: 521}
-      width: 19
+      width: 24
       paint: 0
     - points:
-      - {x: 174, y: 528}
-      - {x: 175, y: 542}
-      width: 3
+      - {x: 172.8, y: 530.6}
+      - {x: 174, y: 547.4}
+      width: 5
       paint: 0
     - points:
-      - {x: 161, y: 512}
-      - {x: 159, y: 500}
-      - {x: 152, y: 489}
-      width: 3
+      - {x: 157.2, y: 511.4}
+      - {x: 154.8, y: 497}
+      - {x: 146.4, y: 483.8}
+      width: 5
       paint: 0
     - points:
-      - {x: 196, y: 521}
-      - {x: 198, y: 506}
-      - {x: 211, y: 496}
-      - {x: 218, y: 492}
-      width: 3
+      - {x: 199.2, y: 522.2}
+      - {x: 201.6, y: 504.2}
+      - {x: 217.2, y: 492.2}
+      - {x: 225.6, y: 487.4}
+      width: 5
       paint: 0
   - name: Stonewatch
-    centre: {x: 43, y: 636}
-    radius: 31
+    centre: {x: 32, y: 647}
+    radius: 43
     level: 0.85
     roads:
     - points:
       - {x: 64, y: 712}
       - {x: 66, y: 696}
-      - {x: 68, y: 682}
-      - {x: 67, y: 668}
-      - {x: 60, y: 659}
-      - {x: 54, y: 654}
-      - {x: 53.5, y: 645}
-      - {x: 51, y: 637}
-      - {x: 47, y: 634}
-      - {x: 52, y: 630}
-      - {x: 59, y: 628}
-      - {x: 66.5, y: 628}
-      - {x: 73, y: 628}
-      - {x: 75, y: 622}
-      - {x: 74, y: 612}
-      - {x: 72, y: 600}
+      - {x: 64, y: 684}
+      - {x: 56, y: 676}
+      - {x: 47.5, y: 672.4}
+      - {x: 46.1, y: 660.2}
+      - {x: 43.3, y: 648.6}
+      - {x: 37.7, y: 644.4}
+      - {x: 44.7, y: 638.8}
+      - {x: 54.5, y: 636}
+      - {x: 66.3, y: 636}
+      - {x: 78, y: 636}
+      - {x: 76.5, y: 624}
+      - {x: 76, y: 612}
+      - {x: 75.5, y: 600}
       - {x: 70, y: 588}
       - {x: 68, y: 576}
       - {x: 67, y: 566}
-      width: 4.5
+      width: 7
       paint: 0
     - points:
-      - {x: 46, y: 634}
-      width: 11
+      - {x: 37.7, y: 644.4}
+      width: 17.6
       paint: 0
     - points:
-      - {x: 41, y: 637}
-      - {x: 35, y: 640.5}
-      width: 3
+      - {x: 29.3, y: 648.6}
+      - {x: 20.9, y: 653.5}
+      width: 4.8
       paint: 0
     - points:
-      - {x: 73, y: 628}
-      - {x: 77, y: 627.5}
-      - {x: 81, y: 630}
-      - {x: 84, y: 632.5}
-      - {x: 87, y: 633}
-      width: 3
+      - {x: 78, y: 636}
+      - {x: 81.5, y: 634}
+      - {x: 85.3, y: 631.7}
+      width: 5.4
       paint: 0
   - name: Stonewatch Castle
-    centre: {x: 97, y: 634}
-    radius: 24
+    centre: {x: 98.8, y: 631.7}
+    radius: 26
     level: 1
     roads:
     - points:
-      - {x: 96, y: 631}
-      width: 14
+      - {x: 97.5, y: 628.3}
+      width: 19
       paint: 0
     - points:
-      - {x: 87, y: 633}
-      - {x: 96, y: 631}
-      width: 4
+      - {x: 85.3, y: 631.7}
+      - {x: 97.5, y: 628.3}
+      width: 5.4
       paint: 0
   - name: Stonewatch Bridge End
-    centre: {x: 76.5, y: 609.5}
-    radius: 17
+    centre: {x: 73, y: 604}
+    radius: 22
     level: 1
     roads: []
   - name: Highfield
-    centre: {x: 174, y: 405}
-    radius: 30
+    centre: {x: 172, y: 410}
+    radius: 42
     level: 0.85
     roads:
     - points:
-      - {x: 173, y: 404}
-      width: 9
+      - {x: 170.6, y: 408.4}
+      width: 14
       paint: 0
     - points:
       - {x: 177, y: 380}
       - {x: 177, y: 393.5}
-      - {x: 175, y: 399}
-      - {x: 173, y: 404}
-      width: 3.5
+      - {x: 173.8, y: 400.8}
+      - {x: 170.6, y: 408.4}
+      width: 5
       paint: 0
     - points:
-      - {x: 177.5, y: 405}
-      - {x: 186.5, y: 405.5}
-      - {x: 186.5, y: 407}
-      width: 3
+      - {x: 177.8, y: 410.4}
+      - {x: 192.2, y: 411.2}
+      - {x: 192.2, y: 413.6}
+      width: 4.5
       paint: 0
     - points:
-      - {x: 186.5, y: 405.5}
-      - {x: 194.5, y: 400.25}
-      - {x: 199, y: 394}
-      - {x: 211, y: 390.5}
+      - {x: 192.2, y: 411.2}
+      - {x: 205.8, y: 402.4}
+      - {x: 212, y: 394}
       - {x: 222.5, y: 391}
       - {x: 223, y: 414}
-      width: 3
+      width: 4.5
       paint: 0
     - points:
-      - {x: 173, y: 404}
-      - {x: 162, y: 403}
-      width: 2.5
+      - {x: 170.6, y: 408.4}
+      - {x: 153, y: 406.8}
+      width: 4
       paint: 0
   - name: Highfield Stud
     centre: {x: 180, y: 364}
@@ -660,7 +656,7 @@ MonoBehaviour:
       paint: 2
     - points:
       - {x: 180, y: 366}
-      width: 17
+      width: 21
       paint: 0
     - points:
       - {x: 177, y: 380}
@@ -761,31 +757,6 @@ MonoBehaviour:
     radius: 10
     level: 0
     roads:
-    - points:
-      - {x: 201.5, y: 395.7}
-      - {x: 218.5, y: 395.7}
-      width: 5.2
-      paint: 3
-    - points:
-      - {x: 201.5, y: 399.1}
-      - {x: 218.5, y: 399.1}
-      width: 5.2
-      paint: 3
-    - points:
-      - {x: 201.5, y: 402.5}
-      - {x: 218.5, y: 402.5}
-      width: 5.2
-      paint: 3
-    - points:
-      - {x: 201.5, y: 405.9}
-      - {x: 218.5, y: 405.9}
-      width: 5.2
-      paint: 3
-    - points:
-      - {x: 201.5, y: 409.3}
-      - {x: 218.5, y: 409.3}
-      width: 5.2
-      paint: 3
     - points:
       - {x: 227.5, y: 395.5}
       - {x: 246.5, y: 395.5}
