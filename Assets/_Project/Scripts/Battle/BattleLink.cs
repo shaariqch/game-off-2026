@@ -31,6 +31,12 @@ public class BattleLink : MonoBehaviour
     [SerializeField, Min(0.01f)] float fadeTime = 0.4f;
     [Tooltip("The panel the fade is drawn on (the HUD's), so it covers the screen above everything.")]
     [SerializeField] PanelSettings fadePanel;
+    [Tooltip("Browser build only: the most pixels the map renders (capped at the screen's own). Its towns are small " +
+             "on screen, and the page's 1080p stretched to a 4K window made them blurry.")]
+    [SerializeField, Min(100000)] int mapPixels = 3840 * 2160;
+    [Tooltip("Browser build only: the most pixels a battle renders. Battles are the heavy scene, so they keep the " +
+             "page's own budget.")]
+    [SerializeField, Min(100000)] int battlePixels = 1920 * 1080;
 
     /// <summary>The battle scene's view while a battle scene is open, else null.</summary>
     public BattleView View { get; private set; }
@@ -42,6 +48,8 @@ public class BattleLink : MonoBehaviour
     float curtainOpacity;
     int fadeRun;
     float timeScale = 1f, fixedDeltaTime = 0.02f;
+
+    void Start() => WebResolution.SetBudget(mapPixels);
 
     void OnEnable()
     {
@@ -147,6 +155,7 @@ public class BattleLink : MonoBehaviour
     public IEnumerator Enter(int fieldSeed)
     {
         yield return Fade(1f);
+        WebResolution.SetBudget(battlePixels);
         timeScale = Time.timeScale;
         fixedDeltaTime = Time.fixedDeltaTime;
         var loading = SceneManager.LoadSceneAsync(battleScene, LoadSceneMode.Additive);
@@ -203,6 +212,7 @@ public class BattleLink : MonoBehaviour
             if (root != null)
                 root.SetActive(true);
         hidden.Clear();
+        WebResolution.SetBudget(mapPixels);
     }
 
     /// <summary>Roots that stay on during a battle: the run, the HUD and dev panel, and the one holding this.</summary>

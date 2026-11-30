@@ -19,6 +19,23 @@ mergeInto(LibraryManager.library, {
     } catch (e) {}
   },
 
+  // Render at most this many pixels, and no more than the screen's own (the window at its device pixel ratio). Unity
+  // reads Module.devicePixelRatio every frame to size the canvas. ?scale= in the page's address wins (testing).
+  WebPage_SetPixelBudget: function (pixels) {
+    if (new URLSearchParams(location.search).get("scale")) return;
+    window.webPixelBudget = pixels;
+    var apply = function () {
+      var css = Math.max(1, window.innerWidth * window.innerHeight);
+      Module.devicePixelRatio = Math.min(window.devicePixelRatio || 1, Math.sqrt(window.webPixelBudget / css));
+      if (window.webPageLog) window.webPageLog("pixel budget " + window.webPixelBudget + " ratio " + Module.devicePixelRatio.toFixed(3));
+    };
+    apply();
+    if (!window.webPixelBudgetHooked) {
+      window.webPixelBudgetHooked = true;
+      window.addEventListener("resize", apply);
+    }
+  },
+
   // a line for the local test log (Tools/webdev_server.py); does nothing elsewhere
   WebPage_Log: function (text) {
     if (window.webPageLog) window.webPageLog("unity " + UTF8ToString(text));
