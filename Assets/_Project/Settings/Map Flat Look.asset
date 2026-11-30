@@ -129,6 +129,9 @@ MonoBehaviour:
   - {fileID: 2100000, guid: d4b1f2133be4e1444a40f0170e369294, type: 2}
   - {fileID: 2100000, guid: 88d559b45b187b04ba53cf7ca18a3337, type: 2}
   - {fileID: 2100000, guid: 95d68304de9d05943906b7ee3fecb2e9, type: 2}
+  - {fileID: 2100000, guid: f36af89dacada404ab5564fde90d6059, type: 2}
+  - {fileID: 2100000, guid: 70815e03a38e78d4fad14d2d02847ff0, type: 2}
+  - {fileID: 2100000, guid: 605002c00b1bb4544b219b379301f6b1, type: 2}
   copies:
   - {fileID: 2100000, guid: 348ae406b401b864494ca6ebd736e5e7, type: 2}
   - {fileID: 2100000, guid: 79b877379a05f6a428d91b1c80e5fcfb, type: 2}
@@ -182,6 +185,9 @@ MonoBehaviour:
   - {fileID: 2100000, guid: da3227b01734e384e895b8addb40be0e, type: 2}
   - {fileID: 2100000, guid: 502a999fe31dfa34f8ea3a96b6d6457f, type: 2}
   - {fileID: 2100000, guid: 9a1a83ebad20b9e459acf511fb210f45, type: 2}
+  - {fileID: 2100000, guid: dfcdd817c8a04744b93676d743128438, type: 2}
+  - {fileID: 2100000, guid: 5eb495868adc0a649821dfb890d8a7d8, type: 2}
+  - {fileID: 2100000, guid: 22b9b5a13879f80419dd1b5d162c1b4c, type: 2}
   treeOriginals:
   - {fileID: 6954770494557141849, guid: 0f2120e89197acc47bfde23175d19f26, type: 3}
   - {fileID: 2146921750331591826, guid: a6dccea81e1455d4491d73f1d0e6d0ce, type: 3}
