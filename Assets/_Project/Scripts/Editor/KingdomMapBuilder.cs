@@ -176,7 +176,12 @@ public class KingdomMapBuilder : ScriptableObject
         [Tooltip("World x, z. One point paints a round patch (a square or yard) of this width.")]
         public List<Vector2> points = new List<Vector2>();
         [Min(0.5f)] public float width = 4f;
+        [Tooltip("What it paints: the road layer, or one of the open-land grasses (for paddocks and meadows).")]
+        public GroundPaint paint = GroundPaint.Road;
     }
+
+    /// <summary>The layer a site road paints. The grasses are the first three ground layers.</summary>
+    public enum GroundPaint { Road, Grass, DryGrass, FlowerGrass }
 
     [Serializable]
     public class TownSite
@@ -488,8 +493,9 @@ public class KingdomMapBuilder : ScriptableObject
         }
     }
 
-    /// <summary>How much of a town road covers a point: 1 on it, 0 off it, a short soft edge between.</summary>
-    float RoadAt(float x, float z)
+    /// <summary>How much of a town road covers a point: 1 on it, 0 off it, a short soft edge between. With a paint,
+    /// only roads painting that count; without one, every road does.</summary>
+    float RoadAt(float x, float z, GroundPaint? only = null)
     {
         float best = 0f;
         var p = new Vector2(x, z);
@@ -499,7 +505,7 @@ public class KingdomMapBuilder : ScriptableObject
                 continue;
             foreach (var r in site.roads)
             {
-                if (r.points.Count == 0)
+                if (r.points.Count == 0 || (only.HasValue && r.paint != only.Value))
                     continue;
                 float d = float.MaxValue;
                 if (r.points.Count == 1)
@@ -929,8 +935,15 @@ public class KingdomMapBuilder : ScriptableObject
             Overlay(w, 8, rocky);
             float snowy = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(SnowLine(Mathf.Min(wz, length)), SnowLine(Mathf.Min(wz, length)) + snowBlend, h)) * (1f - rocky * 0.55f);
             Overlay(w, 9, snowy);
-            if (!beyond && count > 10)
-                Overlay(w, 10, RoadAt(x, z) * (1f - riverEdge));
+            if (!beyond)
+            {
+                // paddocks and meadows first, so roads and tracks are painted over them
+                Overlay(w, 1, RoadAt(x, z, GroundPaint.DryGrass) * (1f - riverEdge));
+                Overlay(w, 2, RoadAt(x, z, GroundPaint.FlowerGrass) * (1f - riverEdge));
+                Overlay(w, 0, RoadAt(x, z, GroundPaint.Grass) * (1f - riverEdge));
+                if (count > 10)
+                    Overlay(w, 10, RoadAt(x, z, GroundPaint.Road) * (1f - riverEdge));
+            }
             for (int k = 0; k < count; k++)
                 maps[az, ax, k] = w[k];
         }

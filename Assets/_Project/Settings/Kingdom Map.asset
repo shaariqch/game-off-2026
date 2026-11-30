@@ -421,24 +421,29 @@ MonoBehaviour:
       - {x: 236, y: 527}
       - {x: 256, y: 531}
       width: 4.5
+      paint: 0
     - points:
       - {x: 168, y: 521}
       width: 19
+      paint: 0
     - points:
       - {x: 174, y: 528}
       - {x: 175, y: 542}
       width: 3
+      paint: 0
     - points:
       - {x: 161, y: 512}
       - {x: 159, y: 500}
       - {x: 152, y: 489}
       width: 3
+      paint: 0
     - points:
       - {x: 196, y: 521}
       - {x: 198, y: 506}
       - {x: 211, y: 496}
       - {x: 218, y: 492}
       width: 3
+      paint: 0
   - name: Stonewatch
     centre: {x: 43, y: 636}
     radius: 31
@@ -465,13 +470,16 @@ MonoBehaviour:
       - {x: 68, y: 576}
       - {x: 67, y: 566}
       width: 4.5
+      paint: 0
     - points:
       - {x: 46, y: 634}
       width: 11
+      paint: 0
     - points:
       - {x: 41, y: 637}
       - {x: 35, y: 640.5}
       width: 3
+      paint: 0
     - points:
       - {x: 73, y: 628}
       - {x: 77, y: 627.5}
@@ -479,6 +487,7 @@ MonoBehaviour:
       - {x: 84, y: 632.5}
       - {x: 87, y: 633}
       width: 3
+      paint: 0
   - name: Stonewatch Castle
     centre: {x: 97, y: 634}
     radius: 24
@@ -487,15 +496,326 @@ MonoBehaviour:
     - points:
       - {x: 96, y: 631}
       width: 14
+      paint: 0
     - points:
       - {x: 87, y: 633}
       - {x: 96, y: 631}
       width: 4
+      paint: 0
   - name: Stonewatch Bridge End
     centre: {x: 76.5, y: 609.5}
     radius: 17
     level: 1
     roads: []
+  - name: Highfield
+    centre: {x: 174, y: 405}
+    radius: 30
+    level: 0.85
+    roads:
+    - points:
+      - {x: 173, y: 404}
+      width: 9
+      paint: 0
+    - points:
+      - {x: 177, y: 380}
+      - {x: 177, y: 393.5}
+      - {x: 175, y: 399}
+      - {x: 173, y: 404}
+      width: 3.5
+      paint: 0
+    - points:
+      - {x: 177.5, y: 405}
+      - {x: 186.5, y: 405.5}
+      - {x: 186.5, y: 407}
+      width: 3
+      paint: 0
+    - points:
+      - {x: 186.5, y: 405.5}
+      - {x: 194.5, y: 400.25}
+      - {x: 199, y: 394}
+      - {x: 211, y: 390.5}
+      - {x: 222.5, y: 391}
+      - {x: 223, y: 414}
+      width: 3
+      paint: 0
+    - points:
+      - {x: 173, y: 404}
+      - {x: 162, y: 403}
+      width: 2.5
+      paint: 0
+  - name: Highfield Stud
+    centre: {x: 180, y: 364}
+    radius: 24
+    level: 0.9
+    roads:
+    - points:
+      - {x: 144.7, y: 336.5}
+      - {x: 144.7, y: 355.5}
+      width: 5.2
+      paint: 2
+    - points:
+      - {x: 148.1, y: 336.5}
+      - {x: 148.1, y: 355.5}
+      width: 5.2
+      paint: 2
+    - points:
+      - {x: 151.5, y: 336.5}
+      - {x: 151.5, y: 355.5}
+      width: 5.2
+      paint: 2
+    - points:
+      - {x: 154.9, y: 336.5}
+      - {x: 154.9, y: 355.5}
+      width: 5.2
+      paint: 2
+    - points:
+      - {x: 158.3, y: 336.5}
+      - {x: 158.3, y: 355.5}
+      width: 5.2
+      paint: 2
+    - points:
+      - {x: 171.5, y: 328.5}
+      - {x: 192.5, y: 328.5}
+      width: 4.8
+      paint: 3
+    - points:
+      - {x: 171.5, y: 331.5}
+      - {x: 192.5, y: 331.5}
+      width: 4.8
+      paint: 3
+    - points:
+      - {x: 171.5, y: 334.5}
+      - {x: 192.5, y: 334.5}
+      width: 4.8
+      paint: 3
+    - points:
+      - {x: 171.5, y: 337.5}
+      - {x: 192.5, y: 337.5}
+      width: 4.8
+      paint: 3
+    - points:
+      - {x: 171.5, y: 340.5}
+      - {x: 192.5, y: 340.5}
+      width: 4.8
+      paint: 3
+    - points:
+      - {x: 171.5, y: 343.5}
+      - {x: 192.5, y: 343.5}
+      width: 4.8
+      paint: 3
+    - points:
+      - {x: 199.5, y: 328.5}
+      - {x: 199.5, y: 349.5}
+      width: 4.8
+      paint: 2
+    - points:
+      - {x: 202.5, y: 328.5}
+      - {x: 202.5, y: 349.5}
+      width: 4.8
+      paint: 2
+    - points:
+      - {x: 205.5, y: 328.5}
+      - {x: 205.5, y: 349.5}
+      width: 4.8
+      paint: 2
+    - points:
+      - {x: 208.5, y: 328.5}
+      - {x: 208.5, y: 349.5}
+      width: 4.8
+      paint: 2
+    - points:
+      - {x: 211.5, y: 328.5}
+      - {x: 211.5, y: 349.5}
+      width: 4.8
+      paint: 2
+    - points:
+      - {x: 214.5, y: 328.5}
+      - {x: 214.5, y: 349.5}
+      width: 4.8
+      paint: 2
+    - points:
+      - {x: 200.6, y: 357.5}
+      - {x: 200.6, y: 373.5}
+      width: 5
+      paint: 2
+    - points:
+      - {x: 203.8, y: 357.5}
+      - {x: 203.8, y: 373.5}
+      width: 5
+      paint: 2
+    - points:
+      - {x: 207, y: 357.5}
+      - {x: 207, y: 373.5}
+      width: 5
+      paint: 2
+    - points:
+      - {x: 210.2, y: 357.5}
+      - {x: 210.2, y: 373.5}
+      width: 5
+      paint: 2
+    - points:
+      - {x: 213.4, y: 357.5}
+      - {x: 213.4, y: 373.5}
+      width: 5
+      paint: 2
+    - points:
+      - {x: 180, y: 366}
+      width: 17
+      paint: 0
+    - points:
+      - {x: 177, y: 380}
+      - {x: 179, y: 373}
+      - {x: 180, y: 366}
+      width: 4
+      paint: 0
+    - points:
+      - {x: 177, y: 378}
+      - {x: 170, y: 374.5}
+      - {x: 160, y: 370.5}
+      - {x: 150, y: 366}
+      - {x: 141, y: 360}
+      - {x: 133, y: 352}
+      - {x: 126, y: 344}
+      - {x: 120, y: 336}
+      width: 4
+      paint: 0
+    - points:
+      - {x: 188, y: 366}
+      - {x: 196.6, y: 366}
+      - {x: 196.9, y: 353.5}
+      - {x: 218, y: 353.5}
+      - {x: 222, y: 358}
+      width: 3
+      paint: 0
+  - name: Highfield Track
+    centre: {x: 234, y: 358}
+    radius: 28
+    level: 0.9
+    roads:
+    - points:
+      - {x: 244, y: 346}
+      - {x: 244, y: 348.77078}
+      - {x: 244, y: 351.5416}
+      - {x: 244, y: 354.31238}
+      - {x: 244, y: 357.0832}
+      - {x: 244, y: 359.85397}
+      - {x: 244, y: 362.6248}
+      - {x: 244, y: 365.39557}
+      - {x: 244, y: 368.16638}
+      - {x: 243.95612, y: 370.9358}
+      - {x: 243.32039, y: 373.62357}
+      - {x: 241.97368, y: 376.03494}
+      - {x: 240.01869, y: 377.98593}
+      - {x: 237.6046, y: 379.32776}
+      - {x: 234.91553, y: 379.958}
+      - {x: 232.15662, y: 379.82864}
+      - {x: 229.53833, y: 378.9495}
+      - {x: 227.26039, y: 377.38766}
+      - {x: 225.49657, y: 375.2623}
+      - {x: 224.38141, y: 372.73547}
+      - {x: 224, y: 370}
+      - {x: 224, y: 367.2292}
+      - {x: 224, y: 364.4584}
+      - {x: 224, y: 361.68762}
+      - {x: 224, y: 358.9168}
+      - {x: 224, y: 356.14603}
+      - {x: 224, y: 353.3752}
+      - {x: 224, y: 350.60443}
+      - {x: 224, y: 347.83362}
+      - {x: 224.04388, y: 345.0642}
+      - {x: 224.67961, y: 342.3764}
+      - {x: 226.02632, y: 339.96506}
+      - {x: 227.9813, y: 338.01407}
+      - {x: 230.3954, y: 336.67224}
+      - {x: 233.08447, y: 336.042}
+      - {x: 235.84338, y: 336.1714}
+      - {x: 238.46167, y: 337.0505}
+      - {x: 240.73961, y: 338.61234}
+      - {x: 242.50343, y: 340.7377}
+      - {x: 243.61859, y: 343.26453}
+      - {x: 244, y: 346}
+      width: 3.2
+      paint: 0
+    - points:
+      - {x: 228.75, y: 345.5}
+      - {x: 228.75, y: 370.5}
+      width: 5.3
+      paint: 1
+    - points:
+      - {x: 232.25, y: 345.5}
+      - {x: 232.25, y: 370.5}
+      width: 5.3
+      paint: 1
+    - points:
+      - {x: 235.75, y: 345.5}
+      - {x: 235.75, y: 370.5}
+      width: 5.3
+      paint: 1
+    - points:
+      - {x: 239.25, y: 345.5}
+      - {x: 239.25, y: 370.5}
+      width: 5.3
+      paint: 1
+  - name: Highfield Meadows
+    centre: {x: 224, y: 404}
+    radius: 10
+    level: 0
+    roads:
+    - points:
+      - {x: 201.5, y: 395.7}
+      - {x: 218.5, y: 395.7}
+      width: 5.2
+      paint: 3
+    - points:
+      - {x: 201.5, y: 399.1}
+      - {x: 218.5, y: 399.1}
+      width: 5.2
+      paint: 3
+    - points:
+      - {x: 201.5, y: 402.5}
+      - {x: 218.5, y: 402.5}
+      width: 5.2
+      paint: 3
+    - points:
+      - {x: 201.5, y: 405.9}
+      - {x: 218.5, y: 405.9}
+      width: 5.2
+      paint: 3
+    - points:
+      - {x: 201.5, y: 409.3}
+      - {x: 218.5, y: 409.3}
+      width: 5.2
+      paint: 3
+    - points:
+      - {x: 227.5, y: 395.5}
+      - {x: 246.5, y: 395.5}
+      width: 4.8
+      paint: 2
+    - points:
+      - {x: 227.5, y: 398.5}
+      - {x: 246.5, y: 398.5}
+      width: 4.8
+      paint: 2
+    - points:
+      - {x: 227.5, y: 401.5}
+      - {x: 246.5, y: 401.5}
+      width: 4.8
+      paint: 2
+    - points:
+      - {x: 227.5, y: 404.5}
+      - {x: 246.5, y: 404.5}
+      width: 4.8
+      paint: 2
+    - points:
+      - {x: 227.5, y: 407.5}
+      - {x: 246.5, y: 407.5}
+      width: 4.8
+      paint: 2
+    - points:
+      - {x: 227.5, y: 410.5}
+      - {x: 246.5, y: 410.5}
+      width: 4.8
+      paint: 2
   - name: 'Battlefield: Millbrook East'
     centre: {x: 223, y: 464}
     radius: 32
